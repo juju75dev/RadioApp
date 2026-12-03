@@ -11,4 +11,5 @@ dependencies {
     compileOnly(libs.compose.compiler.gradlePlugin)
     compileOnly(libs.kotlin.serialization.gradlePlugin)
     compileOnly(libs.koin.compiler.gradlePlugin)
+    compileOnly(libs.roborazzi.gradlePlugin)
 }

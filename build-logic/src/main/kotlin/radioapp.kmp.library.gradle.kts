@@ -25,7 +25,10 @@ kotlin {
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
         }
-        withHostTest {}
+        withHostTest {
+            // Robolectric / Roborazzi (screenshot tests) doivent pouvoir charger les ressources Android.
+            isIncludeAndroidResources = true
+        }
     }
 
     sourceSets {

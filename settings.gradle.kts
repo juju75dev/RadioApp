@@ -43,3 +43,4 @@ include(":feature:radiolive:data")
 
 // Core
 include(":core:design_system")
+include(":core:screenshot_testing")

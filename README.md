@@ -28,13 +28,14 @@ RadioApp/
 │       └── data/               Implémentation des repositories, sources de données
 │
 ├── core/
-│   └── design_system/          Thème et composants UI réutilisables
+│   ├── design_system/          Thème et composants UI réutilisables
+│   └── screenshot_testing/     Tester Roborazzi partagé (nom des images de screenshot tests)
 │
 └── build-logic/                Convention plugins Gradle (config KMP partagée)
 ```
 
 Chemins Gradle : `:app:{presentation,domain,data}`, `:feature:radiolive:{presentation,domain,data}`,
-`:core:design_system`, `:androidApp`, `:iosApp`.
+`:core:{design_system,screenshot_testing}`, `:androidApp`, `:iosApp`.
 
 ## Choix d'architecture
 
@@ -105,7 +106,7 @@ Pour éviter de dupliquer la configuration KMP dans 9 modules, `build-logic` fou
 | `radioapp.kmp.library`      | base de `data` et `compose`                       | KMP Android + iOS, namespace Android automatique      |
 | `radioapp.kmp.data`         | les `data`                                        | `library` + Koin + Ktor (OkHttp / Darwin) + JSON      |
 | `radioapp.kmp.compose`      | `core:design_system`, base de `presentation`      | `library` + Compose Multiplatform + lifecycle         |
-| `radioapp.kmp.presentation` | les `presentation`                                | `compose` + Koin Compose                              |
+| `radioapp.kmp.presentation` | les `presentation`                                | `compose` + Koin Compose + Roborazzi / Robolectric    |
 
 Un nouveau module n'a donc besoin que de `plugins { id("radioapp.kmp.…") }` et de ses dépendances.
 Le namespace Android est dérivé du chemin Gradle (`:feature:radiolive:data` →
@@ -130,8 +131,15 @@ Le `domain` ne dépend que des annotations Koin (`koin-annotations`), jamais d'A
 Les modules `data` embarquent Ktor client (`core`, `content-negotiation`, `kotlinx-json`) avec le moteur
 OkHttp sur Android et Darwin sur iOS. Aucun `HttpClient` n'est encore défini.
 
-### Tests d'architecture : ArchUnit
+### Tests : screenshots (Roborazzi) et architecture (ArchUnit)
 
+Les modules `presentation` ont Roborazzi + Robolectric dans `androidHostTest` : les screenshot tests
+sont **générés automatiquement** à partir des `@Preview` du module (un `@Preview` = un test ; on le place dans le
+même fichier que l'écran, voir `RadioListScreen.kt`) et tournent sur la JVM, sans appareil
+(`recordRoborazziAndroidHostTest`, `verifyRoborazziAndroidHostTest`). Chaque image est nommée d'après sa
+fonction preview (`RadioListScreenPreview.png`) grâce à `core:screenshot_testing` : deux previews de même nom
+dans un module se partageraient donc la même image.
+L'outil officiel de Google (AGP test suites) n'est pas supporté par `com.android.kotlin.multiplatform.library`.
 `app:presentation` ajoute ArchUnit à `androidHostTest` : il voit les classes de tous les modules.
 
 ### Présentation : MVVM + état unique
@@ -166,6 +174,8 @@ la dépendance.
 - Domaine (JVM, rapide) : `./gradlew :feature:radiolive:domain:jvmTest`
 - Domaine (iOS) : `./gradlew :feature:radiolive:domain:iosSimulatorArm64Test`
 - Modules KMP côté Android : `./gradlew :feature:radiolive:data:testAndroidHostTest`
+- Screenshot tests (Roborazzi) : `./gradlew :feature:radiolive:presentation:verifyRoborazziAndroidHostTest` ;
+  régénérer les images de référence (`src/androidScreenshots/`) avec `recordRoborazziAndroidHostTest`.
 
 ## Pistes pour la suite
 
