@@ -1,8 +1,7 @@
 package com.example.radioapp.feature.radiolive.domain.repository
 
-import com.example.radioapp.feature.radiolive.domain.entity.RadioLive
-import kotlinx.coroutines.flow.Flow
+import com.example.radioapp.feature.radiolive.domain.entity.Radio
 
 interface RadioLiveRepository {
-    fun observeRadioLives(): Flow<List<RadioLive>>
+    suspend fun getRadios(): Result<List<Radio>>
 }

@@ -129,7 +129,27 @@ Le `domain` ne dépend que des annotations Koin (`koin-annotations`), jamais d'A
 ### Données : Ktor
 
 Les modules `data` embarquent Ktor client (`core`, `content-negotiation`, `kotlinx-json`) avec le moteur
-OkHttp sur Android et Darwin sur iOS. Aucun `HttpClient` n'est encore défini.
+OkHttp sur Android et Darwin sur iOS.
+
+`feature:radiolive:data` appelle l'API GraphQL de Radio France (`POST https://openapi.radiofrance.fr/v1/graphql`,
+header `x-token`) : `RadioFranceApi` envoie la requête `BRANDS_QUERY` (`id`, `title`, `baseline`, `liveStream`
+des `brands`, et `id`, `title`, `liveStream` de leurs `localRadios`). Deux DTO distincts (`remote/dto`) :
+`BrandDto`, qui contient une liste de `RadioDto`. Côté domaine, la feature ne voit qu'une liste de `Radio`
+(`remote/mapper`) : une marque qui a un `liveStream` donne une `Radio`, et chacune de ses `localRadios` en donne
+une autre (ICI n'a pas de flux propre : seules ses radios locales sont retournées). `RadioLiveRepositoryImpl` renvoie
+un `Result<List<Radio>>`. Le `HttpClient` est déclaré dans `RadioLiveDataModule` (Koin). Les radios locales ne
+demandent pas `baseline` (absent du type GraphQL des radios locales, à vérifier avec le schéma) : leur
+`Radio.baseline` est `null`.
+
+**Token de l'API.** Il n'est jamais dans le code ni dans Git. Ajouter dans `local.properties` (non versionné) :
+
+```properties
+radiofrance.apiToken=<votre token>
+```
+
+ou définir la variable d'environnement `RADIOFRANCE_API_TOKEN` (CI). Le plugin BuildKonfig en fait une constante
+Kotlin commune (`BuildKonfig.RADIO_FRANCE_TOKEN`) lue par Android et iOS ; sans token, le build passe avec un
+avertissement et l'API refuse les appels. Une clé embarquée dans une application reste extractible du binaire.
 
 ### Tests : screenshots (Roborazzi) et architecture (ArchUnit)
 
@@ -194,7 +214,7 @@ la dépendance.
 
 ## Pistes pour la suite
 
-- Définir un `HttpClient` Ktor et la persistance (Room KMP / SQLDelight) dans les modules `data`.
+- Afficher les marques et radios (ViewModel + écran) et ajouter la persistance (Room KMP / SQLDelight) dans les modules `data`.
 - Écrire les règles ArchUnit (dépendances entre couches) dans `app:presentation` (`androidHostTest`).
 
 ---

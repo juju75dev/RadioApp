@@ -1,7 +1,8 @@
 package com.example.radioapp.feature.radiolive.domain.entity
 
-data class RadioLive(
+data class Radio(
     val id: String,
     val title: String,
-    val author: String,
+    val baseline: String?,
+    val liveStream: String,
 )

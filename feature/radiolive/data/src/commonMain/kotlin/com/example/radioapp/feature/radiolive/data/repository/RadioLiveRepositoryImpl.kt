@@ -1,18 +1,23 @@
 package com.example.radioapp.feature.radiolive.data.repository
 
-import com.example.radioapp.feature.radiolive.domain.entity.RadioLive
+import com.example.radioapp.feature.radiolive.data.remote.RadioFranceApi
+import com.example.radioapp.feature.radiolive.data.remote.dto.BrandDto
+import com.example.radioapp.feature.radiolive.data.remote.mapper.toRadios
+import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.repository.RadioLiveRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.CancellationException
 import org.koin.core.annotation.Singleton
 
-/** Implémentation en mémoire, à remplacer par de vraies sources de données (réseau, base locale). */
 @Singleton(binds = [RadioLiveRepository::class])
-class RadioLiveRepositoryImpl : RadioLiveRepository {
-    override fun observeRadioLives(): Flow<List<RadioLive>> = flowOf(
-        listOf(
-            RadioLive(id = "1", title = "Live One", author = "Author One"),
-            RadioLive(id = "2", title = "Live Two", author = "Author Two"),
-        ),
-    )
+internal class RadioLiveRepositoryImpl(
+    private val api: RadioFranceApi,
+) : RadioLiveRepository {
+
+    override suspend fun getRadios(): Result<List<Radio>> = try {
+        Result.success(api.getBrands().flatMap(BrandDto::toRadios))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
 }
