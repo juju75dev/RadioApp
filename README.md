@@ -14,10 +14,10 @@ découpage en modules ci-dessous.
 RadioApp/
 ├── androidApp/                 Point d'entrée Android (Activity, manifest). Aucune logique.
 ├── iosApp/                     Point d'entrée iOS : projet Xcode (SwiftUI qui héberge la vue Compose) et module
-│                               Gradle `:iosApp` (coquille Kotlin : produit le framework « Shared »).
+│                               Gradle `:iosApp` (coquille Kotlin : démarre Koin, produit le framework « Shared »).
 │
 ├── app/                        « Application » : ce qui est transverse à toutes les features
-│   ├── presentation/           Racine de composition, App(), thème, (futur) navigation.
+│   ├── presentation/           App(), thème, (futur) navigation.
 │   ├── domain/                 Règles métier transverses à l'app.
 │   └── data/                   Données transverses à l'app.
 │
@@ -68,13 +68,14 @@ Règles à respecter :
 - Le contrat (`RadioLiveRepository`) vit dans `domain`, l'implémentation (`RadioLiveRepositoryImpl`)
   dans `data` : c'est l'inversion de dépendance.
 
-### Le module `app` : la racine de composition
+### Le module `app` : les couches transverses
 
-`app:presentation` est le seul module qui connaît à la fois les `presentation` et les `data`
-des features : c'est là qu'on assemble les objets (`App.kt` construit pour l'instant le
-`RadioListViewModel` à la main). Le framework iOS `Shared` est produit par le module `:iosApp`.
-`app:domain` et `app:data` sont des emplacements prêts à l'emploi (vides pour l'instant)
-pour tout ce qui est transverse (ex. préférences utilisateur, client HTTP partagé).
+Chaque couche de `app` regroupe les modules Koin de la même couche des features : `app:domain` déclare
+`RadioLiveDomainModule`, `app:data` déclare `RadioLiveDataModule`, `app:presentation` déclare
+`RadioLivePresentationModule`. Chaque plateforme assemble ensuite les trois modules `App*` dans son point
+d'entrée Koin (voir plus bas), qui vit dans `androidApp` et `iosApp`, au-dessus de ces couches.
+`app:domain` et `app:data` accueillent aussi tout ce qui est transverse (ex. préférences utilisateur,
+client HTTP partagé), sans définitions pour l'instant.
 
 ### Modules `domain` : Kotlin pur
 
@@ -95,18 +96,43 @@ Compose Multiplatform, ce qui permet de partager l'UI entre les deux plateformes
 
 ### Convention plugins (`build-logic`)
 
-Pour éviter de dupliquer la configuration KMP dans 9 modules, `build-logic` fournit trois plugins :
+Pour éviter de dupliquer la configuration KMP dans 9 modules, `build-logic` fournit ces plugins :
 
 | Plugin                  | Utilisé par                                           | Contenu                                              |
 |-------------------------|-------------------------------------------------------|------------------------------------------------------|
-| `radioapp.kmp.domain`   | tous les `domain`                                     | KMP pur (`jvm` + iOS), coroutines, kotlin-test       |
-| `radioapp.kmp.library`  | les `data`                                            | KMP Android + iOS, namespace Android automatique     |
-| `radioapp.kmp.compose`  | les `presentation`, `core:design_system`              | `library` + Compose Multiplatform + lifecycle        |
+| `radioapp.koin`             | `domain`, `data`, `presentation`                  | Koin Compiler Plugin, `koin-core`, `koin-annotations` |
+| `radioapp.kmp.domain`       | tous les `domain`                                 | KMP pur (`jvm` + iOS), coroutines, kotlin-test + Koin |
+| `radioapp.kmp.library`      | base de `data` et `compose`                       | KMP Android + iOS, namespace Android automatique      |
+| `radioapp.kmp.data`         | les `data`                                        | `library` + Koin + Ktor (OkHttp / Darwin) + JSON      |
+| `radioapp.kmp.compose`      | `core:design_system`, base de `presentation`      | `library` + Compose Multiplatform + lifecycle         |
+| `radioapp.kmp.presentation` | les `presentation`                                | `compose` + Koin Compose                              |
 
 Un nouveau module n'a donc besoin que de `plugins { id("radioapp.kmp.…") }` et de ses dépendances.
 Le namespace Android est dérivé du chemin Gradle (`:feature:radiolive:data` →
 `com.example.radioapp.feature.radiolive.data`). Les versions sont centralisées dans
 `gradle/libs.versions.toml`.
+
+### Injection de dépendances : Koin Compiler Plugin
+
+Chaque module Gradle (`domain`, `data`, `presentation`, côté `app` et côté features) déclare ses
+définitions dans **un fichier `…di/<Nom>Module.kt`** (`RadioLiveDomainModule`, `RadioLiveDataModule`,
+`RadioLivePresentationModule`, `AppDomainModule`…), annoté `@Module @ComponentScan`. Les classes sont
+annotées (`@Factory`, `@Singleton`, `@KoinViewModel`). Chaque module `App*` inclut (`includes`) ceux des
+features de sa couche. Koin est démarré en amont de l'UI, pas dans `App()`, par un `@KoinApplication` propre à
+chaque plateforme qui liste les trois modules `App*` : la classe `RadioApplication` (`androidApp`, `onCreate()`)
+sur Android, et `IosKoinApplication` + `initKoin()` (module `:iosApp`, `iosMain`) sur iOS, appelée depuis
+`iOSApp.init` (`InitKoinKt.doInitKoin()`). La liste des modules est donc écrite deux fois : un module ajouté
+doit l'être aux deux endroits. Le plugin vérifie le graphe complet à la compilation de chaque point d'entrée.
+Le `domain` ne dépend que des annotations Koin (`koin-annotations`), jamais d'Android ni de Compose.
+
+### Données : Ktor
+
+Les modules `data` embarquent Ktor client (`core`, `content-negotiation`, `kotlinx-json`) avec le moteur
+OkHttp sur Android et Darwin sur iOS. Aucun `HttpClient` n'est encore défini.
+
+### Tests d'architecture : ArchUnit
+
+`app:presentation` ajoute ArchUnit à `androidHostTest` : il voit les classes de tous les modules.
 
 ### Présentation : MVVM + état unique
 
@@ -124,8 +150,9 @@ la dépendance.
 1. Créer `feature/<nom>/{presentation,domain,data}` avec le même `build.gradle.kts` que `radiolive`
    (adapter les `project(":feature:radiolive:…")`).
 2. Les déclarer dans `settings.gradle.kts`.
-3. Ajouter les trois dépendances dans `app/presentation/build.gradle.kts` et assembler la
-   feature dans `App.kt`.
+3. Ajouter chaque module de la feature comme dépendance de son équivalent dans `app/` (`domain` dans
+   `app/domain`, `data` dans `app/data`, `presentation` dans `app/presentation`), puis inclure son module Koin
+   dans `AppDomainModule`, `AppDataModule` et `AppPresentationModule` (`@Module(includes = [...])`).
 
 ## Lancer le projet
 
@@ -142,10 +169,9 @@ la dépendance.
 
 ## Pistes pour la suite
 
-- Injection de dépendances (Koin) pour remplacer l'assemblage manuel dans `App.kt`.
 - Navigation (Navigation Compose multiplateforme) dans `app:presentation`.
-- Réseau (Ktor) et persistance (Room KMP / SQLDelight) dans les modules `data`.
-- Règles de dépendance vérifiées automatiquement (ex. Konsist) en plus de la structure Gradle.
+- Définir un `HttpClient` Ktor et la persistance (Room KMP / SQLDelight) dans les modules `data`.
+- Écrire les règles ArchUnit (dépendances entre couches) dans `app:presentation` (`androidHostTest`).
 
 ---
 

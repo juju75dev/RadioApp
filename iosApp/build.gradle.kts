@@ -1,10 +1,11 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.koinCompiler)
 }
 
 kotlin {
-    // Équivalent iOS de `androidApp` : coquille Kotlin qui produit le framework consommé par Xcode.
+    // Équivalent iOS de `androidApp` : coquille Kotlin qui démarre Koin et produit le framework consommé par Xcode.
     listOf(iosArm64(), iosSimulatorArm64()).forEach { iosTarget ->
         iosTarget.binaries.framework {
             baseName = "Shared"
@@ -14,10 +15,15 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(project(":app:domain"))
+            implementation(project(":app:data"))
             implementation(project(":app:presentation"))
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.ui)
+
+            implementation(libs.koin.core)
+            implementation(libs.koin.annotations)
         }
     }
 }

@@ -9,4 +9,6 @@ dependencies {
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.compose.gradlePlugin)
     compileOnly(libs.compose.compiler.gradlePlugin)
+    compileOnly(libs.kotlin.serialization.gradlePlugin)
+    compileOnly(libs.koin.compiler.gradlePlugin)
 }

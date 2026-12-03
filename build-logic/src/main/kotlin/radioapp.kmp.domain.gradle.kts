@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 /**
  * Module `domain` : Kotlin pur (aucune dépendance Android / Compose / plateforme).
+ * Seules les annotations Koin s'y ajoutent, via `radioapp.koin`, pour déclarer les use cases.
  *
  * Le code vit dans `commonMain`. La cible `jvm()` sert aux tests unitaires rapides et aux
  * consommateurs Android ; les cibles iOS sont indispensables pour que les modules `data` et
@@ -9,6 +10,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
  */
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
+    id("radioapp.koin")
 }
 
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")

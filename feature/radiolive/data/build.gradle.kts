@@ -1,5 +1,5 @@
 plugins {
-    id("radioapp.kmp.library")
+    id("radioapp.kmp.data")
 }
 
 kotlin {

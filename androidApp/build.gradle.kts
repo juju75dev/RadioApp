@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.koinCompiler)
 }
 
 kotlin {
@@ -11,7 +12,12 @@ kotlin {
     }
 }
 dependencies {
+    implementation(project(":app:domain"))
+    implementation(project(":app:data"))
     implementation(project(":app:presentation"))
+
+    implementation(libs.koin.core)
+    implementation(libs.koin.annotations)
 
     implementation(libs.androidx.activity.compose)
 

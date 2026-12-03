@@ -1,5 +1,5 @@
 plugins {
-    id("radioapp.kmp.compose")
+    id("radioapp.kmp.presentation")
 }
 
 kotlin {
@@ -7,12 +7,10 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":core:design_system"))
 
-            implementation(project(":app:domain"))
-            implementation(project(":app:data"))
-
             implementation(project(":feature:radiolive:presentation"))
-            implementation(project(":feature:radiolive:domain"))
-            implementation(project(":feature:radiolive:data"))
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.archunit)
         }
     }
 }
