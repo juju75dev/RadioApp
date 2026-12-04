@@ -147,6 +147,21 @@ L'outil officiel de Google (AGP test suites) n'est pas supporté par `com.androi
 Chaque écran expose un `UiState` immuable via un `StateFlow` depuis un `ViewModel`
 (`androidx.lifecycle`, disponible en KMP) ; l'UI le collecte avec `collectAsStateWithLifecycle`.
 
+### Navigation : Navigation 3
+
+La navigation utilise Navigation 3 (`org.jetbrains.androidx.navigation3`, multiplateforme). `App()`
+(`app:presentation`) contient le `NavDisplay` et la pile (`rememberNavBackStack`). Chaque feature expose :
+
+- ses **routes**, des objets `@Serializable` qui étendent `NavKey` (ex. `RadioListRoute`), et un `SerializersModule`
+  qui les déclare (`RadioLiveRoutesSerializersModule`). La sérialisation polymorphe est obligatoire sur iOS, où la
+  sérialisation par réflexion n'existe pas ;
+- son **entry provider** : `fun EntryProviderScope<NavKey>.entryRadioLive()` associe chaque route à son écran
+  (`entry<RadioListRoute> { RadioListScreen() }`).
+
+`App.kt` liste explicitement les features : il additionne leurs `SerializersModule` dans la configuration de la pile
+et appelle chaque `entryXxx()` dans `entryProvider { … }`. Ajouter une feature = ajouter ces deux lignes dans `App.kt`.
+Les `ViewModel` sont rattachés à chaque entrée de la pile (`rememberViewModelStoreNavEntryDecorator`).
+
 ### Design system
 
 `core:design_system` expose `RadioTheme` et ré-exporte Material 3 (`api`), pour que les features
@@ -179,7 +194,6 @@ la dépendance.
 
 ## Pistes pour la suite
 
-- Navigation (Navigation Compose multiplateforme) dans `app:presentation`.
 - Définir un `HttpClient` Ktor et la persistance (Room KMP / SQLDelight) dans les modules `data`.
 - Écrire les règles ArchUnit (dépendances entre couches) dans `app:presentation` (`androidHostTest`).
 

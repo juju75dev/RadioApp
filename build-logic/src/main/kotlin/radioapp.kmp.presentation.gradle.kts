@@ -12,6 +12,8 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 plugins {
     id("radioapp.kmp.compose")
     id("radioapp.koin")
+    // Routes de navigation `@Serializable` (Navigation 3).
+    id("org.jetbrains.kotlin.plugin.serialization")
     id("io.github.takahirom.roborazzi")
 }
 
@@ -36,6 +38,9 @@ roborazzi {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            implementation(libs.findLibrary("kotlinx-serialization-json").get())
+            implementation(libs.findLibrary("navigation3-ui").get())
+            implementation(libs.findLibrary("androidx-lifecycle-viewmodelNavigation3").get())
             implementation(libs.findLibrary("koin-compose").get())
             implementation(libs.findLibrary("koin-compose-viewmodel").get())
         }

@@ -3,16 +3,40 @@ package com.example.radioapp.presentation
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import androidx.savedstate.serialization.SavedStateConfiguration
 import com.example.radioapp.core.designsystem.RadioTheme
+import com.example.radioapp.feature.radiolive.presentation.navigation.RadioListRoute
+import com.example.radioapp.feature.radiolive.presentation.navigation.RadioLiveRoutesSerializersModule
+import com.example.radioapp.feature.radiolive.presentation.navigation.entryRadioLive
+
+private val navConfig = SavedStateConfiguration {
+    serializersModule = RadioLiveRoutesSerializersModule
+}
 
 @Composable
 fun App() {
     RadioTheme {
         Surface(Modifier.fillMaxSize()) {
-            Text("Home Screen", Modifier.safeContentPadding())
+            val backStack = rememberNavBackStack(navConfig, RadioListRoute)
+
+            NavDisplay(
+                backStack = backStack,
+                modifier = Modifier.safeContentPadding(),
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+                entryProvider = entryProvider {
+                    entryRadioLive()
+                },
+            )
         }
     }
 }
