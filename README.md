@@ -167,6 +167,13 @@ L'outil officiel de Google (AGP test suites) n'est pas supporté par `com.androi
 Chaque écran expose un `UiState` immuable via un `StateFlow` depuis un `ViewModel`
 (`androidx.lifecycle`, disponible en KMP) ; l'UI le collecte avec `collectAsStateWithLifecycle`.
 
+Exemple : `RadioListViewModel` (`@KoinViewModel`) reçoit `GetRadiosUseCase` et expose
+`uiState: StateFlow<RadioListUiState>` (la liste des `Radio`). `RadioListScreen` obtient le ViewModel avec
+`koinViewModel()`, lance `loadRadios()` dans un `LaunchedEffect(Unit)` au premier affichage, collecte l'état avec
+`collectAsStateWithLifecycle` et le passe à `RadioListContent`, qui affiche les noms des radios. Le `@Preview`
+utilise `RadioListContent` directement : il n'a pas besoin de Koin, ce qui permet aux screenshot tests de tourner.
+En cas d'échec de l'appel, la liste reste vide (pas encore de gestion d'erreur).
+
 ### Navigation : Navigation 3
 
 La navigation utilise Navigation 3 (`org.jetbrains.androidx.navigation3`, multiplateforme). `App()`
@@ -214,7 +221,7 @@ la dépendance.
 
 ## Pistes pour la suite
 
-- Afficher les marques et radios (ViewModel + écran) et ajouter la persistance (Room KMP / SQLDelight) dans les modules `data`.
+- Enrichir l'affichage des radios et ajouter la persistance (Room KMP / SQLDelight) dans les modules `data`.
 - Écrire les règles ArchUnit (dépendances entre couches) dans `app:presentation` (`androidHostTest`).
 
 ---

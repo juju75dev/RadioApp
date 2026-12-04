@@ -8,5 +8,8 @@ kotlin {
             implementation(project(":core:design_system"))
             implementation(project(":feature:radiolive:domain"))
         }
+        commonTest.dependencies {
+            implementation(project(":feature:radiolive:domain"))
+        }
     }
 }

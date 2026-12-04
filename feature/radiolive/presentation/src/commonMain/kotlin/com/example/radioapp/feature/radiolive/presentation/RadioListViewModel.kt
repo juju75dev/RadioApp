@@ -1,7 +1,33 @@
 package com.example.radioapp.feature.radiolive.presentation
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.radioapp.feature.radiolive.domain.entity.Radio
+import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
+data class RadioListUiState(
+    val radios: List<Radio> = emptyList(),
+)
+
 @KoinViewModel
-class RadioListViewModel : ViewModel()
+class RadioListViewModel(
+    private val getRadiosUseCase: GetRadiosUseCase,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(RadioListUiState())
+    val uiState: StateFlow<RadioListUiState> = _uiState.asStateFlow()
+
+    fun loadRadios() {
+        viewModelScope.launch {
+            getRadiosUseCase().onSuccess { radios ->
+                _uiState.update { it.copy(radios = radios) }
+            }
+        }
+    }
+}
