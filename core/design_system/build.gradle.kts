@@ -1,5 +1,6 @@
 plugins {
     id("radioapp.kmp.compose")
+    id("radioapp.screenshots")
 }
 
 kotlin {

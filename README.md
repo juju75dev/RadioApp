@@ -28,7 +28,7 @@ RadioApp/
 │       └── data/               Implémentation des repositories, sources de données
 │
 ├── core/
-│   ├── design_system/          Thème et composants UI réutilisables
+│   ├── design_system/          Thème, composants (`atom`) et dimensions (`token`) UI réutilisables
 │   └── screenshot_testing/     Tester Roborazzi partagé (nom des images de screenshot tests)
 │
 └── build-logic/                Convention plugins Gradle (config KMP partagée)
@@ -106,7 +106,8 @@ Pour éviter de dupliquer la configuration KMP dans 9 modules, `build-logic` fou
 | `radioapp.kmp.library`      | base de `data` et `compose`                       | KMP Android + iOS, namespace Android automatique      |
 | `radioapp.kmp.data`         | les `data`                                        | `library` + Koin + Ktor (OkHttp / Darwin) + JSON      |
 | `radioapp.kmp.compose`      | `core:design_system`, base de `presentation`      | `library` + Compose Multiplatform + lifecycle         |
-| `radioapp.kmp.presentation` | les `presentation`                                | `compose` + Koin Compose + Roborazzi / Robolectric    |
+| `radioapp.screenshots`      | `presentation`, `core:design_system`              | Screenshot tests Roborazzi générés depuis les `@Preview` |
+| `radioapp.kmp.presentation` | les `presentation`                                | `compose` + `screenshots` + Koin Compose + Navigation 3 |
 
 Un nouveau module n'a donc besoin que de `plugins { id("radioapp.kmp.…") }` et de ses dépendances.
 Le namespace Android est dérivé du chemin Gradle (`:feature:radiolive:data` →
@@ -153,12 +154,14 @@ avertissement et l'API refuse les appels. Une clé embarquée dans une applicati
 
 ### Tests : screenshots (Roborazzi) et architecture (ArchUnit)
 
-Les modules `presentation` ont Roborazzi + Robolectric dans `androidHostTest` : les screenshot tests
+Les modules `presentation` et `core:design_system` (convention `radioapp.screenshots`) ont Roborazzi + Robolectric
+dans `androidHostTest` : les screenshot tests
 sont **générés automatiquement** à partir des `@Preview` du module (un `@Preview` = un test ; on le place dans le
 même fichier que l'écran, voir `RadioListScreen.kt`) et tournent sur la JVM, sans appareil
-(`recordRoborazziAndroidHostTest`, `verifyRoborazziAndroidHostTest`). Chaque image est nommée d'après sa
-fonction preview (`RadioListScreenPreview.png`) grâce à `core:screenshot_testing` : deux previews de même nom
-dans un module se partageraient donc la même image.
+(`recordRoborazziAndroidHostTest`, `verifyRoborazziAndroidHostTest`). Un `@Preview` doit être public pour être
+testé. Chaque image est nommée d'après sa fonction preview (`RadioListScreenPreview.png`,
+`RadioCardPreview.png`) grâce à `core:screenshot_testing` : deux previews de même nom dans un module se
+partageraient donc la même image.
 L'outil officiel de Google (AGP test suites) n'est pas supporté par `com.android.kotlin.multiplatform.library`.
 `app:presentation` ajoute ArchUnit à `androidHostTest` : il voit les classes de tous les modules.
 
@@ -195,6 +198,16 @@ Les `ViewModel` sont rattachés à chaque entrée de la pile (`rememberViewModel
 accèdent à `MaterialTheme` et aux composants via le design system, sans déclarer elles-mêmes
 la dépendance.
 
+Il est organisé en packages (`com.example.radioapp.core.designsystem`) :
+
+- `atom/` : composants de base réutilisables, par exemple `RadioCard` (carte cliquable avec effet ripple, un titre
+  et une description facultative en plus petit) ;
+- `token/` : les dimensions, pour ne pas écrire de valeurs en dur dans les composants ni dans les écrans
+  (`RadioCardTokens` pour la carte, `Spacing` pour les espacements communs).
+
+`RadioListScreen` affiche les radios dans une `LazyColumn` de `RadioCard`, espacées avec `Spacing`. Le sous-titre
+d'une carte est la `baseline` de la radio quand elle existe.
+
 ## Ajouter une feature
 
 1. Créer `feature/<nom>/{presentation,domain,data}` avec le même `build.gradle.kts` que `radiolive`
@@ -216,7 +229,8 @@ la dépendance.
 - Domaine (JVM, rapide) : `./gradlew :feature:radiolive:domain:jvmTest`
 - Domaine (iOS) : `./gradlew :feature:radiolive:domain:iosSimulatorArm64Test`
 - Modules KMP côté Android : `./gradlew :feature:radiolive:data:testAndroidHostTest`
-- Screenshot tests (Roborazzi) : `./gradlew :feature:radiolive:presentation:verifyRoborazziAndroidHostTest` ;
+- Screenshot tests (Roborazzi) : `./gradlew :feature:radiolive:presentation:verifyRoborazziAndroidHostTest` et
+  `:core:design_system:verifyRoborazziAndroidHostTest` ;
   régénérer les images de référence (`src/androidScreenshots/`) avec `recordRoborazziAndroidHostTest`.
 
 ## Pistes pour la suite

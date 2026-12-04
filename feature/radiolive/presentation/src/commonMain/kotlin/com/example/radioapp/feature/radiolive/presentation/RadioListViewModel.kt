@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,7 +15,7 @@ import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
 data class RadioListUiState(
-    val radios: List<Radio> = emptyList(),
+    val radios: ImmutableList<Radio> = persistentListOf(),
 )
 
 @KoinViewModel
@@ -26,7 +29,7 @@ class RadioListViewModel(
     fun loadRadios() {
         viewModelScope.launch {
             getRadiosUseCase().onSuccess { radios ->
-                _uiState.update { it.copy(radios = radios) }
+                _uiState.update { it.copy(radios = radios.toImmutableList()) }
             }
         }
     }

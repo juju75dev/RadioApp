@@ -10,6 +10,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(project(":feature:radiolive:domain"))
+            implementation(libs.kotlinx.collections.immutable)
         }
     }
 }

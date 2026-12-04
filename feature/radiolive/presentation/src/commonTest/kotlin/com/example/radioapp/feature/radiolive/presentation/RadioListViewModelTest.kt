@@ -3,6 +3,7 @@ package com.example.radioapp.feature.radiolive.presentation
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.repository.RadioLiveRepository
 import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -55,7 +56,7 @@ class RadioListViewModelTest {
         viewModel.loadRadios()
         advanceUntilIdle()
 
-        assertEquals(radios, viewModel.uiState.value.radios)
+        assertEquals(radios.toImmutableList(), viewModel.uiState.value.radios)
     }
 
     @Test
