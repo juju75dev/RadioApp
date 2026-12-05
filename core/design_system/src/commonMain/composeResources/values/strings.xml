@@ -1,0 +1,5 @@
+<resources>
+    <string name="player_bar_play">Play</string>
+    <string name="player_bar_pause">Pause</string>
+    <string name="player_bar_close">Close player</string>
+</resources>

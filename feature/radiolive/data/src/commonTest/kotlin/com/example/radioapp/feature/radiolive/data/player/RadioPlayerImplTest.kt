@@ -2,7 +2,10 @@ package com.example.radioapp.feature.radiolive.data.player
 
 import com.example.radioapp.core.player.AudioPlayer
 import com.example.radioapp.core.player.PlayableMedia
+import com.example.radioapp.core.player.PlaybackState
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -13,9 +16,15 @@ class RadioPlayerImplTest {
         val played = mutableListOf<PlayableMedia>()
         var stopped = false
 
+        override val state: StateFlow<PlaybackState> = MutableStateFlow(PlaybackState())
+
         override fun play(media: PlayableMedia) {
             played += media
         }
+
+        override fun pause() = Unit
+
+        override fun resume() = Unit
 
         override fun stop() {
             stopped = true

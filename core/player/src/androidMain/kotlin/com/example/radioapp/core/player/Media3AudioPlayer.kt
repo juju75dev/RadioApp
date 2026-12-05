@@ -6,17 +6,35 @@ import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.Executor
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 internal class Media3AudioPlayer(
     private val context: Context,
 ) : AudioPlayer {
 
     private val mainExecutor = Executor { Handler(Looper.getMainLooper()).post(it) }
-    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private val _state = MutableStateFlow(PlaybackState())
+    override val state: StateFlow<PlaybackState> = _state.asStateFlow()
+
+    private val controllerFuture: ListenableFuture<MediaController> = MediaController.Builder(
+        context,
+        SessionToken(context, ComponentName(context, PlaybackService::class.java)),
+    ).buildAsync()
+
+    init {
+        controllerFuture.addListener({
+            val controller = controllerFuture.get()
+            controller.addListener(StateListener(controller))
+            publishState(controller)
+        }, mainExecutor)
+    }
 
     override fun play(media: PlayableMedia) {
         withController { controller ->
@@ -26,6 +44,10 @@ internal class Media3AudioPlayer(
         }
     }
 
+    override fun pause() = withController { it.pause() }
+
+    override fun resume() = withController { it.play() }
+
     override fun stop() {
         withController { controller ->
             controller.stop()
@@ -34,12 +56,18 @@ internal class Media3AudioPlayer(
     }
 
     private fun withController(action: (MediaController) -> Unit) {
-        val future = controllerFuture ?: MediaController.Builder(
-            context,
-            SessionToken(context, ComponentName(context, PlaybackService::class.java)),
-        ).buildAsync().also { controllerFuture = it }
+        controllerFuture.addListener({ action(controllerFuture.get()) }, mainExecutor)
+    }
 
-        future.addListener({ action(future.get()) }, mainExecutor)
+    private fun publishState(controller: MediaController) {
+        _state.value = PlaybackState(
+            media = controller.currentMediaItem?.toPlayableMedia(),
+            isPlaying = controller.playWhenReady,
+        )
+    }
+
+    private inner class StateListener(private val controller: MediaController) : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) = publishState(controller)
     }
 
     private fun PlayableMedia.toMediaItem() = MediaItem.Builder()
@@ -53,4 +81,11 @@ internal class Media3AudioPlayer(
                 .build(),
         )
         .build()
+
+    private fun MediaItem.toPlayableMedia() = PlayableMedia(
+        id = mediaId,
+        url = localConfiguration?.uri?.toString().orEmpty(),
+        title = mediaMetadata.title?.toString().orEmpty(),
+        subtitle = mediaMetadata.artist?.toString(),
+    )
 }

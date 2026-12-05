@@ -1,5 +1,6 @@
 package com.example.radioapp.presentation
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.material3.Surface
@@ -15,6 +16,7 @@ import com.example.radioapp.core.designsystem.RadioTheme
 import com.example.radioapp.feature.radiolive.presentation.navigation.RadioListRoute
 import com.example.radioapp.feature.radiolive.presentation.navigation.RadioLiveRoutesSerializersModule
 import com.example.radioapp.feature.radiolive.presentation.navigation.entryRadioLive
+import com.example.radioapp.presentation.player.AppPlayerBar
 
 private val navConfig = SavedStateConfiguration {
     serializersModule = RadioLiveRoutesSerializersModule
@@ -26,17 +28,20 @@ fun App() {
         Surface(Modifier.fillMaxSize()) {
             val backStack = rememberNavBackStack(navConfig, RadioListRoute)
 
-            NavDisplay(
-                backStack = backStack,
-                modifier = Modifier.safeContentPadding(),
-                entryDecorators = listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator(),
-                ),
-                entryProvider = entryProvider {
-                    entryRadioLive()
-                },
-            )
+            Column(Modifier.fillMaxSize().safeContentPadding()) {
+                NavDisplay(
+                    backStack = backStack,
+                    modifier = Modifier.weight(1f),
+                    entryDecorators = listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        rememberViewModelStoreNavEntryDecorator(),
+                    ),
+                    entryProvider = entryProvider {
+                        entryRadioLive()
+                    },
+                )
+                AppPlayerBar(Modifier.align(Alignment.BottomCenter))
+            }
         }
     }
 }

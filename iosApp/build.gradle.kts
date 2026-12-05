@@ -1,5 +1,7 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
+    // Nécessaire pour copier les composeResources des modules dans le bundle de l'app iOS (sinon MissingResourceException).
+    alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.koinCompiler)
 }

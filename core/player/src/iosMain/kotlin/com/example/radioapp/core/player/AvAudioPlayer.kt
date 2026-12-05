@@ -1,6 +1,9 @@
 package com.example.radioapp.core.player
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.setActive
@@ -27,6 +30,9 @@ internal class AvAudioPlayer : AudioPlayer {
         automaticallyPublishesNowPlayingInfo = true
     }
     private var current: PlayableMedia? = null
+    private val _state = MutableStateFlow(PlaybackState())
+
+    override val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
     init {
         val session = AVAudioSession.sharedInstance()
@@ -47,6 +53,7 @@ internal class AvAudioPlayer : AudioPlayer {
         player.replaceCurrentItemWithPlayerItem(item)
         player.play()
         current = media
+        _state.value = PlaybackState(media = media, isPlaying = true)
         nowPlayingSession.becomeActiveIfPossibleWithCompletion(null)
     }
 
@@ -54,11 +61,19 @@ internal class AvAudioPlayer : AudioPlayer {
         player.pause()
         player.replaceCurrentItemWithPlayerItem(null)
         current = null
+        _state.value = PlaybackState()
     }
 
-    private fun resume() = player.play()
+    override fun resume() {
+        if (current == null) return
+        player.play()
+        _state.value = _state.value.copy(isPlaying = true)
+    }
 
-    private fun pause() = player.pause()
+    override fun pause() {
+        player.pause()
+        _state.value = _state.value.copy(isPlaying = false)
+    }
 
     private fun registerRemoteCommands() {
         val commands = nowPlayingSession.remoteCommandCenter
