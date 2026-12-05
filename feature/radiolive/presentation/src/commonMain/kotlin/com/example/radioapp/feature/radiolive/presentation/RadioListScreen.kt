@@ -1,10 +1,14 @@
 package com.example.radioapp.feature.radiolive.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,13 +19,15 @@ import com.example.radioapp.core.designsystem.RadioTheme
 import com.example.radioapp.core.designsystem.atom.RadioCard
 import com.example.radioapp.core.designsystem.token.Spacing
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
+import com.example.radioapp.feature.radiolive.presentation.generated.resources.Res
+import com.example.radioapp.feature.radiolive.presentation.generated.resources.radio_list_title
 import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun RadioListScreen(
     modifier: Modifier = Modifier,
-    onRadioClick: (Radio) -> Unit = {},
     viewModel: RadioListViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -30,7 +36,7 @@ fun RadioListScreen(
         viewModel.loadRadios()
     }
 
-    RadioListContent(uiState, onRadioClick, modifier)
+    RadioListContent(uiState, viewModel::onRadioClick, modifier)
 }
 
 @Composable
@@ -39,17 +45,24 @@ internal fun RadioListContent(
     onRadioClick: (Radio) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(Spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-    ) {
-        items(uiState.radios, key = { it.id }) { radio ->
-            RadioCard(
-                title = radio.title,
-                description = radio.baseline,
-                onClick = { onRadioClick(radio) },
-            )
+    Column(modifier = modifier.fillMaxSize()) {
+        Text(
+            text = stringResource(Res.string.radio_list_title),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(start = Spacing.medium, top = Spacing.medium, end = Spacing.medium),
+        )
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+        ) {
+            items(uiState.radios, key = { it.id }) { radio ->
+                RadioCard(
+                    title = radio.title,
+                    description = radio.baseline,
+                    onClick = { onRadioClick(radio) },
+                )
+            }
         }
     }
 }

@@ -7,6 +7,7 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":app:domain"))
             implementation(project(":feature:radiolive:data"))
+            implementation(project(":core:player"))
         }
     }
 }

@@ -29,13 +29,14 @@ RadioApp/
 │
 ├── core/
 │   ├── design_system/          Thème, composants (`atom`) et dimensions (`token`) UI réutilisables
+│   ├── player/                 Moteur de lecture audio partagé (Media3 / AVPlayer, expect/actual)
 │   └── screenshot_testing/     Tester Roborazzi partagé (nom des images de screenshot tests)
 │
 └── build-logic/                Convention plugins Gradle (config KMP partagée)
 ```
 
 Chemins Gradle : `:app:{presentation,domain,data}`, `:feature:radiolive:{presentation,domain,data}`,
-`:core:{design_system,screenshot_testing}`, `:androidApp`, `:iosApp`.
+`:core:{design_system,player,screenshot_testing}`, `:androidApp`, `:iosApp`.
 
 ## Choix d'architecture
 
@@ -191,6 +192,32 @@ La navigation utilise Navigation 3 (`org.jetbrains.androidx.navigation3`, multip
 `App.kt` liste explicitement les features : il additionne leurs `SerializersModule` dans la configuration de la pile
 et appelle chaque `entryXxx()` dans `entryProvider { … }`. Ajouter une feature = ajouter ces deux lignes dans `App.kt`.
 Les `ViewModel` sont rattachés à chaque entrée de la pile (`rememberViewModelStoreNavEntryDecorator`).
+
+### Lecture audio : moteur partagé `core:player`
+
+Toucher une `RadioCard` joue le flux de la radio (`Radio.liveStream`). L'application a **un seul moteur de lecture**,
+partagé par toutes les features, dans le module `core:player` :
+
+- `AudioPlayer` (`play(PlayableMedia)`, `stop()`) : une nouvelle lecture remplace la précédente, une seule source joue à
+  la fois et la lecture continue en arrière-plan ;
+- `CorePlayerModule` est un module Koin `expect`/`actual` : chaque plateforme fournit son implémentation ;
+  - **Android** (`androidMain`) : `Media3AudioPlayer` pilote, via un `MediaController`, le `PlaybackService`
+    (`MediaSessionService` Media3 avec ExoPlayer, service de premier plan `mediaPlayback`, notification de lecture ;
+    balayer la notification ne coupe pas le son, fermer l'app depuis les applications récentes arrête la lecture,
+    retire la notification et arrête le service).
+    Le service et ses permissions (`WAKE_LOCK`, `FOREGROUND_SERVICE(_MEDIA_PLAYBACK)`, `POST_NOTIFICATIONS`) sont déclarés
+    dans `core/player/src/androidMain/AndroidManifest.xml` et fusionnés dans l'application. Le `Context` vient de
+    `androidContext(...)` (`RadioApplication`) ; `MainActivity` demande la permission de notification sur Android 13+ ;
+  - **iOS** (`iosMain`) : `AvAudioPlayer` (AVPlayer) avec une `AVAudioSession` en catégorie `Playback` ; le mode
+    d'arrière-plan `audio` est déclaré dans l'`Info.plist` de l'app. Comme le recommande Apple, la lecture apparaît
+    dans « À l'écoute » (écran verrouillé, Centre de contrôle, Dynamic Island) : un `MPNowPlayingSession` relié à
+    l'`AVPlayer` publie l'état de lecture, le titre et la baseline (marqué « en direct ») sont posés sur l'`AVPlayerItem`,
+    les boutons lecture/pause sur le `remoteCommandCenter` de la session (commandes de piste désactivées). C'est l'équivalent iOS de la notification Android.
+
+Chaque feature garde son propre port et l'adapte au moteur. La feature radiolive déclare `RadioPlayer` dans son domaine
+(utilisé par `PlayRadioUseCase` et `RadioListViewModel.onRadioClick`) ; `feature:radiolive:data` l'implémente avec
+`RadioPlayerImpl`, qui convertit une `Radio` en `PlayableMedia`. Une future feature (podcasts…) fera de même : sa
+lecture remplacera automatiquement la radio. `AppDataModule` inclut `CorePlayerModule`.
 
 ### Design system
 

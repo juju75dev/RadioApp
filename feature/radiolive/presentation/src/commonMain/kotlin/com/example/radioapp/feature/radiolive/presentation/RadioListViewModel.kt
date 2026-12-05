@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
+import com.example.radioapp.feature.radiolive.domain.usecase.PlayRadioUseCase
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -21,10 +22,16 @@ data class RadioListUiState(
 @KoinViewModel
 class RadioListViewModel(
     private val getRadiosUseCase: GetRadiosUseCase,
+    private val playRadioUseCase: PlayRadioUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RadioListUiState())
     val uiState: StateFlow<RadioListUiState> = _uiState.asStateFlow()
+
+    /** Lance la lecture de la radio touchée. */
+    fun onRadioClick(radio: Radio) {
+        playRadioUseCase(radio)
+    }
 
     fun loadRadios() {
         viewModelScope.launch {

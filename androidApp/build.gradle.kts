@@ -17,6 +17,7 @@ dependencies {
     implementation(project(":app:presentation"))
 
     implementation(libs.koin.core)
+    implementation(libs.koin.android)
     implementation(libs.koin.annotations)
 
     implementation(libs.androidx.activity.compose)

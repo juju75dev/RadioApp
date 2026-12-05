@@ -1,8 +1,10 @@
 package com.example.radioapp.feature.radiolive.presentation
 
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
+import com.example.radioapp.feature.radiolive.domain.player.RadioPlayer
 import com.example.radioapp.feature.radiolive.domain.repository.RadioLiveRepository
 import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
+import com.example.radioapp.feature.radiolive.domain.usecase.PlayRadioUseCase
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,12 +37,26 @@ class RadioListViewModelTest {
         liveStream = "",
     )
 
-    private fun viewModel(result: Result<List<Radio>>) = RadioListViewModel(
+    private class FakePlayer : RadioPlayer {
+        val played = mutableListOf<Radio>()
+
+        override fun play(radio: Radio) {
+            played += radio
+        }
+
+        override fun stop() = Unit
+    }
+
+    private fun viewModel(
+        result: Result<List<Radio>> = Result.success(emptyList()),
+        player: RadioPlayer = FakePlayer(),
+    ) = RadioListViewModel(
         GetRadiosUseCase(
             object : RadioLiveRepository {
                 override suspend fun getRadios(): Result<List<Radio>> = result
             },
         ),
+        PlayRadioUseCase(player),
     )
 
     @Test
@@ -67,5 +83,15 @@ class RadioListViewModelTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.radios.isEmpty())
+    }
+
+    @Test
+    fun `onRadioClick plays the clicked radio`() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val radio = radio("A")
+
+        viewModel(player = player).onRadioClick(radio)
+
+        assertEquals(listOf(radio), player.played)
     }
 }

@@ -31,6 +31,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":feature:radiolive:domain"))
+            implementation(project(":core:player"))
         }
     }
 }
