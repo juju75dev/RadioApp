@@ -6,17 +6,20 @@ import com.example.radioapp.feature.radiolive.domain.repository.RadioLiveReposit
 import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.PlayRadioUseCase
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -93,5 +96,42 @@ class RadioListViewModelTest {
         viewModel(player = player).onRadioClick(radio)
 
         assertEquals(listOf(radio), player.played)
+    }
+
+    @Test
+    fun `is not loading before loadRadios is called`() = runTest(dispatcher) {
+        assertFalse(viewModel().uiState.value.isLoading)
+    }
+
+    @Test
+    fun `is loading while the request is in flight then stops after success`() = runTest(dispatcher) {
+        val response = CompletableDeferred<Result<List<Radio>>>()
+        val viewModel = RadioListViewModel(
+            GetRadiosUseCase(
+                object : RadioLiveRepository {
+                    override suspend fun getRadios(): Result<List<Radio>> = response.await()
+                },
+            ),
+            PlayRadioUseCase(FakePlayer()),
+        )
+
+        viewModel.loadRadios()
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isLoading)
+
+        response.complete(Result.success(listOf(radio("A"))))
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertEquals(1, viewModel.uiState.value.radios.size)
+    }
+
+    @Test
+    fun `stops loading after a failure`() = runTest(dispatcher) {
+        val viewModel = viewModel(Result.failure(IllegalStateException("boom")))
+
+        viewModel.loadRadios()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isLoading)
     }
 }

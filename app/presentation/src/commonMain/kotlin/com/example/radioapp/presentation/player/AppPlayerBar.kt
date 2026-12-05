@@ -20,6 +20,7 @@ fun AppPlayerBar(
             title = state.title,
             description = state.description,
             isPlaying = state.isPlaying,
+            isLoading = state.isLoading,
             onPlayPauseClick = viewModel::onPlayPauseClick,
             onCloseClick = viewModel::onCloseClick,
             modifier = modifier,

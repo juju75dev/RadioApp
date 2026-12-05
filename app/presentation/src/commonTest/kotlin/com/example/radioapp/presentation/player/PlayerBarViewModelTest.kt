@@ -75,10 +75,10 @@ class PlayerBarViewModelTest {
         val job = launch { viewModel.uiState.collect {} }
 
         player.play(franceInter)
-        assertEquals(PlayerBarUiState("France Inter", "Le direct de France Inter", isPlaying = true), viewModel.uiState.value)
+        assertEquals(PlayerBarUiState("France Inter", "Le direct de France Inter", isPlaying = true, isLoading = false), viewModel.uiState.value)
 
         player.emit(PlaybackState(franceInter, isPlaying = false))
-        assertEquals(PlayerBarUiState("France Inter", "Le direct de France Inter", isPlaying = false), viewModel.uiState.value)
+        assertEquals(PlayerBarUiState("France Inter", "Le direct de France Inter", isPlaying = false, isLoading = false), viewModel.uiState.value)
 
         player.stop()
         assertNull(viewModel.uiState.value)
@@ -115,6 +115,23 @@ class PlayerBarViewModelTest {
 
         assertEquals(1, player.stopCount)
         assertNull(viewModel.uiState.value)
+        job.cancel()
+    }
+
+    @Test
+    fun `shows the loader while the player is buffering`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+
+        player.emit(PlaybackState(franceInter, isPlaying = true, isBuffering = true))
+        assertEquals(
+            PlayerBarUiState("France Inter", "Le direct de France Inter", isPlaying = true, isLoading = true),
+            viewModel.uiState.value,
+        )
+
+        player.emit(PlaybackState(franceInter, isPlaying = true, isBuffering = false))
+        assertEquals(false, viewModel.uiState.value?.isLoading)
         job.cancel()
     }
 }

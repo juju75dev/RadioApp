@@ -9,10 +9,15 @@ import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.setActive
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
+import platform.AVFoundation.AVPlayerTimeControlStatusPaused
+import platform.AVFoundation.AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
+import platform.AVFoundation.addPeriodicTimeObserverForInterval
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
 import platform.AVFoundation.rate
 import platform.AVFoundation.replaceCurrentItemWithPlayerItem
+import platform.AVFoundation.timeControlStatus
+import platform.CoreMedia.CMTimeMakeWithSeconds
 import platform.Foundation.NSURL
 import platform.MediaPlayer.MPMediaItemPropertyArtist
 import platform.MediaPlayer.MPMediaItemPropertyTitle
@@ -21,6 +26,7 @@ import platform.MediaPlayer.MPNowPlayingSession
 import platform.MediaPlayer.nowPlayingInfo
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusCommandFailed
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
+import platform.darwin.dispatch_get_main_queue
 
 @OptIn(ExperimentalForeignApi::class)
 internal class AvAudioPlayer : AudioPlayer {
@@ -33,6 +39,11 @@ internal class AvAudioPlayer : AudioPlayer {
     private val _state = MutableStateFlow(PlaybackState())
 
     override val state: StateFlow<PlaybackState> = _state.asStateFlow()
+
+    private val timeObserver = player.addPeriodicTimeObserverForInterval(
+        interval = CMTimeMakeWithSeconds(STATE_REFRESH_SECONDS, preferredTimescale = 600),
+        queue = dispatch_get_main_queue(),
+    ) { _ -> publishState() }
 
     init {
         val session = AVAudioSession.sharedInstance()
@@ -53,7 +64,7 @@ internal class AvAudioPlayer : AudioPlayer {
         player.replaceCurrentItemWithPlayerItem(item)
         player.play()
         current = media
-        _state.value = PlaybackState(media = media, isPlaying = true)
+        publishState()
         nowPlayingSession.becomeActiveIfPossibleWithCompletion(null)
     }
 
@@ -61,18 +72,32 @@ internal class AvAudioPlayer : AudioPlayer {
         player.pause()
         player.replaceCurrentItemWithPlayerItem(null)
         current = null
-        _state.value = PlaybackState()
+        publishState()
     }
 
     override fun resume() {
         if (current == null) return
         player.play()
-        _state.value = _state.value.copy(isPlaying = true)
+        publishState()
     }
 
     override fun pause() {
         player.pause()
-        _state.value = _state.value.copy(isPlaying = false)
+        publishState()
+    }
+
+    private fun publishState() {
+        val media = current
+        _state.value = if (media == null) {
+            PlaybackState()
+        } else {
+            val status = player.timeControlStatus
+            PlaybackState(
+                media = media,
+                isPlaying = status != AVPlayerTimeControlStatusPaused,
+                isBuffering = status == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate,
+            )
+        }
     }
 
     private fun registerRemoteCommands() {
@@ -102,5 +127,9 @@ internal class AvAudioPlayer : AudioPlayer {
             commands.seekBackwardCommand,
             commands.changePlaybackPositionCommand,
         ).forEach { it.enabled = false }
+    }
+
+    private companion object {
+        const val STATE_REFRESH_SECONDS = 0.25
     }
 }

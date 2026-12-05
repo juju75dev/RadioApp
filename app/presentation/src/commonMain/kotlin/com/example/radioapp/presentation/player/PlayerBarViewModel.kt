@@ -13,6 +13,7 @@ data class PlayerBarUiState(
     val title: String,
     val description: String?,
     val isPlaying: Boolean,
+    val isLoading: Boolean,
 )
 
 @KoinViewModel
@@ -22,7 +23,12 @@ class PlayerBarViewModel(
 
     val uiState: StateFlow<PlayerBarUiState?> = audioPlayer.state
         .map { state ->
-            state.media?.let { PlayerBarUiState(title = it.title, description = it.subtitle, isPlaying = state.isPlaying) }
+            state.media?.let { PlayerBarUiState(
+                title = it.title,
+                description = it.subtitle,
+                isPlaying = state.isPlaying,
+                isLoading = state.isBuffering,
+            ) }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 

@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +18,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -25,6 +29,7 @@ import com.example.radioapp.core.designsystem.generated.resources.ic_close
 import com.example.radioapp.core.designsystem.generated.resources.ic_pause
 import com.example.radioapp.core.designsystem.generated.resources.ic_play
 import com.example.radioapp.core.designsystem.generated.resources.player_bar_close
+import com.example.radioapp.core.designsystem.generated.resources.player_bar_loading
 import com.example.radioapp.core.designsystem.generated.resources.player_bar_pause
 import com.example.radioapp.core.designsystem.generated.resources.player_bar_play
 import com.example.radioapp.core.designsystem.token.PlayerBarTokens
@@ -39,8 +44,10 @@ fun PlayerBar(
     onPlayPauseClick: () -> Unit,
     onCloseClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
     description: String? = null,
 ) {
+    val loadingDescription = stringResource(Res.string.player_bar_loading)
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -74,12 +81,21 @@ fun PlayerBar(
                 }
             }
             IconButton(onClick = onPlayPauseClick) {
-                Icon(
-                    painter = painterResource(if (isPlaying) Res.drawable.ic_pause else Res.drawable.ic_play),
-                    contentDescription = stringResource(
-                        if (isPlaying) Res.string.player_bar_pause else Res.string.player_bar_play,
-                    ),
-                )
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .size(PlayerBarTokens.loaderSize)
+                            .semantics { contentDescription = loadingDescription },
+                        strokeWidth = PlayerBarTokens.loaderStrokeWidth,
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(if (isPlaying) Res.drawable.ic_pause else Res.drawable.ic_play),
+                        contentDescription = stringResource(
+                            if (isPlaying) Res.string.player_bar_pause else Res.string.player_bar_play,
+                        ),
+                    )
+                }
             }
             IconButton(onClick = onCloseClick) {
                 Icon(
@@ -92,7 +108,7 @@ fun PlayerBar(
                 modifier = Modifier
                     .padding(all = Spacing.small)
                     .size(10.dp),
-                isPlaying = isPlaying
+                isPlaying = isPlaying && !isLoading
             )
         }
     }
@@ -120,6 +136,21 @@ fun PlayerBarPausedPreview() {
             title = "France Inter",
             description = "Le direct de France Inter",
             isPlaying = false,
+            onPlayPauseClick = {},
+            onCloseClick = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+fun PlayerBarLoadingPreview() {
+    RadioTheme {
+        PlayerBar(
+            title = "France Inter",
+            description = "Le direct de France Inter",
+            isPlaying = true,
+            isLoading = true,
             onPlayPauseClick = {},
             onCloseClick = {},
         )

@@ -1,17 +1,21 @@
 package com.example.radioapp.feature.radiolive.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,17 +55,27 @@ internal fun RadioListContent(
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(start = Spacing.medium, top = Spacing.medium, end = Spacing.medium),
         )
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(Spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-        ) {
-            items(uiState.radios, key = { it.id }) { radio ->
-                RadioCard(
-                    title = radio.title,
-                    description = radio.baseline,
-                    onClick = { onRadioClick(radio) },
-                )
+        // Le loader ne remplace que la liste vide : au retour sur l'écran, une liste déjà chargée reste affichée pendant le rechargement.
+        if (uiState.isLoading && uiState.radios.isEmpty()) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(Spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+            ) {
+                items(uiState.radios, key = { it.id }) { radio ->
+                    RadioCard(
+                        title = radio.title,
+                        description = radio.baseline,
+                        onClick = { onRadioClick(radio) },
+                    )
+                }
             }
         }
     }
@@ -80,6 +94,17 @@ fun RadioListScreenPreview() {
                     previewRadio("FIP", "La radio la plus éclectique du monde"),
                 ),
             ),
+            onRadioClick = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+fun RadioListScreenLoadingPreview() {
+    RadioTheme {
+        RadioListContent(
+            uiState = RadioListUiState(isLoading = true),
             onRadioClick = {},
         )
     }

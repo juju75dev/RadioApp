@@ -63,6 +63,7 @@ internal class Media3AudioPlayer(
         _state.value = PlaybackState(
             media = controller.currentMediaItem?.toPlayableMedia(),
             isPlaying = controller.playWhenReady,
+            isBuffering = controller.playWhenReady && controller.playbackState == Player.STATE_BUFFERING,
         )
     }
 

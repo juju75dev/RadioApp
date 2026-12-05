@@ -17,6 +17,7 @@ interface AudioPlayer {
 data class PlaybackState(
     val media: PlayableMedia? = null,
     val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
 )
 
 data class PlayableMedia(

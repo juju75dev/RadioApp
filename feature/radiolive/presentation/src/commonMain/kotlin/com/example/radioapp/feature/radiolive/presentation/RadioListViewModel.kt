@@ -17,6 +17,7 @@ import org.koin.core.annotation.KoinViewModel
 
 data class RadioListUiState(
     val radios: ImmutableList<Radio> = persistentListOf(),
+    val isLoading: Boolean = false,
 )
 
 @KoinViewModel
@@ -35,9 +36,11 @@ class RadioListViewModel(
 
     fun loadRadios() {
         viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
             getRadiosUseCase().onSuccess { radios ->
                 _uiState.update { it.copy(radios = radios.toImmutableList()) }
             }
+            _uiState.update { it.copy(isLoading = false) }
         }
     }
 }
