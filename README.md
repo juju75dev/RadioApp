@@ -196,6 +196,18 @@ La navigation utilise Navigation 3 (`org.jetbrains.androidx.navigation3`, multip
 et appelle chaque `entryXxx()` dans `entryProvider { … }`. Ajouter une feature = ajouter ces deux lignes dans `App.kt`.
 Les `ViewModel` sont rattachés à chaque entrée de la pile (`rememberViewModelStoreNavEntryDecorator`).
 
+### Mise en page adaptative (window size classes)
+
+`RadioListScreen` lit `rememberIsLargeScreen()` (`core:design_system`, `adaptive`) : la classe de largeur de la fenêtre
+(`material3-window-size-class`, calculée depuis `LocalWindowInfo` avec `WindowSizeClass.calculateFromSize` car
+`calculateWindowSizeClass()` n'existe pas en code commun sur Android) est « large » dès Medium (≥ 600dp : tablettes,
+pliables ouverts, paysage large). `RadioListContent` affiche alors une **grille défilante à deux colonnes** à la place
+de la liste simple (`RadioListScreenGridPreview`). Toutes les cartes (`RadioCard`) ont la même hauteur : titre sur
+une ligne, deux lignes réservées à la description.
+
+La barre de lecture ne s'adapte pas : c'est la même que sur téléphone en portrait (réduite, flottante en bas, qui
+se déplie au clic), quelle que soit la taille de l'écran.
+
 ### Lecture audio : moteur partagé `core:player`
 
 Toucher une `RadioCard` joue le flux de la radio (`Radio.liveStream`). L'application a **un seul moteur de lecture**,

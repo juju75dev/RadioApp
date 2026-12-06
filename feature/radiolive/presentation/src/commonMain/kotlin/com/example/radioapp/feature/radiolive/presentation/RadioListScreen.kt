@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -20,7 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.radioapp.core.designsystem.RadioTheme
-import com.example.radioapp.core.designsystem.atom.PlayerBar
+import com.example.radioapp.core.designsystem.adaptive.rememberIsLargeScreen
 import com.example.radioapp.core.designsystem.atom.RadioCard
 import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
@@ -42,14 +45,18 @@ internal fun RadioListScreen(
         viewModel.loadRadios()
     }
 
-    RadioListContent(uiState, viewModel::onRadioClick, modifier)
+    RadioListContent(uiState, viewModel::onRadioClick, modifier, isLargeScreen = rememberIsLargeScreen())
 }
 
+private const val LARGE_SCREEN_COLUMNS = 2
+
+/** Liste simple sur petit écran ; sur grand écran ([isLargeScreen]), grille défilante à [LARGE_SCREEN_COLUMNS] colonnes. */
 @Composable
 internal fun RadioListContent(
     uiState: RadioListUiState,
     onRadioClick: (Radio) -> Unit,
     modifier: Modifier = Modifier,
+    isLargeScreen: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         Text(
@@ -65,6 +72,18 @@ internal fun RadioListContent(
             ) {
                 CircularProgressIndicator()
             }
+        } else if (isLargeScreen) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(LARGE_SCREEN_COLUMNS),
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(Spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+            ) {
+                items(uiState.radios, key = { it.id }) { radio ->
+                    RadioItem(radio, onRadioClick)
+                }
+            }
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f),
@@ -72,15 +91,20 @@ internal fun RadioListContent(
                 verticalArrangement = Arrangement.spacedBy(Spacing.medium),
             ) {
                 items(uiState.radios, key = { it.id }) { radio ->
-                    RadioCard(
-                        title = radio.title,
-                        description = radio.baseline,
-                        onClick = { onRadioClick(radio) },
-                    )
+                    RadioItem(radio, onRadioClick)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun RadioItem(radio: Radio, onRadioClick: (Radio) -> Unit) {
+    RadioCard(
+        title = radio.title,
+        description = radio.baseline,
+        onClick = { onRadioClick(radio) },
+    )
 }
 
 @LightDarkPreview
@@ -116,42 +140,27 @@ fun RadioListScreenLoadingPreview() {
     }
 }
 
-/** Même assemblage que `App` : la barre de lecture flotte par-dessus la liste, qui défile derrière elle. */
 @LightDarkPreview
 @Composable
-fun RadioListScreenWithPlayerBarPreview() {
+fun RadioListScreenGridPreview() {
     RadioTheme {
         Surface(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize()) {
-                RadioListContent(
-                    uiState = RadioListUiState(
-                        radios = persistentListOf(
-                            previewRadio("France Inter", "Le direct de France Inter"),
-                            previewRadio("franceinfo", "franceinfo : Vivons bien informés. Le réflexe info"),
-                            previewRadio("ICI RCFM", baseline = null),
-                            previewRadio("FIP", "La radio la plus éclectique du monde"),
-                            previewRadio("France Culture", "L'esprit d'ouverture"),
-                            previewRadio("Mouv'", "Le son urbain"),
-                            previewRadio("France Musique", "La musique classique"),
-                            previewRadio("ICI Alsace", baseline = null),
-                            previewRadio("ICI Armorique", baseline = null),
-                            previewRadio("ICI Auxerre", baseline = null),
-                            previewRadio("ICI Azur", baseline = null),
-                            previewRadio("ICI Béarn Bigorre", baseline = null),
-                        ),
+            RadioListContent(
+                uiState = RadioListUiState(
+                    radios = persistentListOf(
+                        previewRadio("France Inter", "Le direct de France Inter"),
+                        previewRadio("franceinfo", "franceinfo : Vivons bien informés. Le réflexe info"),
+                        previewRadio("ICI RCFM", baseline = null),
+                        previewRadio("FIP", "La radio la plus éclectique du monde"),
+                        previewRadio("France Culture", "L'esprit d'ouverture"),
+                        previewRadio("Mouv'", "Le son urbain"),
+                        previewRadio("France Musique", "La musique classique"),
+                        previewRadio("ICI Alsace", baseline = null),
                     ),
-                    onRadioClick = {},
-                )
-                PlayerBar(
-                    title = "France Inter",
-                    description = "Le direct de France Inter",
-                    isPlaying = true,
-                    onPlayPauseClick = {},
-                    onCloseClick = {},
-                    onClick = {},
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            }
+                ),
+                onRadioClick = {},
+                isLargeScreen = true,
+            )
         }
     }
 }
