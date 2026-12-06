@@ -15,6 +15,8 @@ dependencies {
     implementation(project(":app:domain"))
     implementation(project(":app:data"))
     implementation(project(":app:presentation"))
+    // Partie voiture (Android Auto) de la feature live ; une app Android Automotive reprendrait ce module tel quel.
+    implementation(project(":feature:radiolive:auto"))
 
     implementation(libs.koin.core)
     implementation(libs.koin.android)

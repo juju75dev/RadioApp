@@ -4,8 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -72,23 +70,4 @@ internal class Media3AudioPlayer(
     private inner class StateListener(private val controller: MediaController) : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = publishState(controller)
     }
-
-    private fun PlayableMedia.toMediaItem() = MediaItem.Builder()
-        .setMediaId(id)
-        .setUri(url)
-        .setMediaMetadata(
-            MediaMetadata.Builder()
-                .setTitle(title)
-                .setArtist(subtitle)
-                .setIsPlayable(true)
-                .build(),
-        )
-        .build()
-
-    private fun MediaItem.toPlayableMedia() = PlayableMedia(
-        id = mediaId,
-        url = localConfiguration?.uri?.toString().orEmpty(),
-        title = mediaMetadata.title?.toString().orEmpty(),
-        subtitle = mediaMetadata.artist?.toString(),
-    )
 }

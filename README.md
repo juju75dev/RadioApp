@@ -25,7 +25,8 @@ RadioApp/
 │   └── radiolive/              Une feature = un trio presentation / domain / data
 │       ├── presentation/       Écrans Compose, ViewModel, UiState
 │       ├── domain/             Modèles, interfaces de repository, use cases
-│       └── data/               Implémentation des repositories, sources de données
+│       ├── data/               Implémentation des repositories, sources de données
+│       └── auto/               Contenu de la feature pour les voitures (Android Auto, Automotive, CarPlay)
 │
 ├── core/
 │   ├── design_system/          Thème, composants (`atom`) et dimensions (`token`) UI réutilisables
@@ -35,7 +36,7 @@ RadioApp/
 └── build-logic/                Convention plugins Gradle (config KMP partagée)
 ```
 
-Chemins Gradle : `:app:{presentation,domain,data}`, `:feature:radiolive:{presentation,domain,data}`,
+Chemins Gradle : `:app:{presentation,domain,data}`, `:feature:radiolive:{presentation,domain,data,auto}`,
 `:core:{design_system,player,screenshot_testing}`, `:androidApp`, `:iosApp`.
 
 ## Choix d'architecture
@@ -219,7 +220,7 @@ partagé par toutes les features, dans le module `core:player` :
   la fois et la lecture continue en arrière-plan ;
 - `CorePlayerModule` est un module Koin `expect`/`actual` : chaque plateforme fournit son implémentation ;
   - **Android** (`androidMain`) : `Media3AudioPlayer` pilote, via un `MediaController`, le `PlaybackService`
-    (`MediaSessionService` Media3 avec ExoPlayer, service de premier plan `mediaPlayback`, notification de lecture ;
+    (`MediaLibraryService` Media3 avec ExoPlayer, voir « Voiture » plus bas, service de premier plan `mediaPlayback`, notification de lecture ;
     balayer la notification ne coupe pas le son, fermer l'app depuis les applications récentes arrête la lecture,
     retire la notification et arrête le service).
     Le service et ses permissions (`WAKE_LOCK`, `FOREGROUND_SERVICE(_MEDIA_PLAYBACK)`, `POST_NOTIFICATIONS`) sont déclarés
@@ -247,6 +248,52 @@ Chaque feature garde son propre port et l'adapte au moteur. La feature radiolive
 (utilisé par `PlayRadioUseCase` et `RadioListViewModel.onRadioClick`) ; `feature:radiolive:data` l'implémente avec
 `RadioPlayerImpl`, qui convertit une `Radio` en `PlayableMedia`. Une future feature (podcasts…) fera de même : sa
 lecture remplacera automatiquement la radio. `AppDataModule` inclut `CorePlayerModule`.
+
+### Voiture : Android Auto (fait), Android Automotive et CarPlay
+
+Le moteur de lecture est le même dans la voiture et sur le téléphone : l'écran de la voiture ne fait que **parcourir et
+piloter** le `PlaybackService`, donc la barre de lecture du téléphone suit ce qui se joue depuis la voiture.
+
+**Contrat commun (`core:player`, `commonMain`, sans dépendance de plateforme)**
+- `MediaLibraryProvider` : ce qu'une feature expose (un `id` de dossier, son `title()` localisé, ses médias jouables
+  `items()`), déclaré dans Koin avec `@Singleton(binds = [MediaLibraryProvider::class])`.
+- `MediaLibrary(providers)` : l'arbre que voit la voiture : une racine, un dossier par provider, les médias dans les
+  dossiers (`folders()`, `items(id)`, `find(mediaId)`, testé en `commonTest`).
+- La feature radiolive l'implémente dans **`:feature:radiolive:auto`** (`RadioLiveMediaLibraryProvider` : `GetRadiosUseCase` → dossier
+  « La radio en direct » → radios jouables). Le module ne contient ni UI ni code de plateforme : une app Android
+  Automotive ou CarPlay le réutilise tel quel. `RadioLiveAutoModule` est ajouté aux modules Koin de l'app.
+
+**Android Auto** (`core:player`, `androidMain`)
+- `PlaybackService` est un `MediaLibraryService` : au branchement sur une unité Android Auto, le système le démarre (à froid
+  si l'app est fermée ; `RadioApplication` a alors déjà démarré Koin). Il déclare les actions `MediaLibraryService` et
+  `android.media.browse.MediaBrowserService` dans le manifeste de `core:player`.
+- `LibraryCallback` sert la `MediaLibrary` : `onGetLibraryRoot`, `onGetChildren` (racine → dossiers, dossier → radios ;
+  pagination ; coupure réseau → `ERROR_IO`), `onGetItem`, et `onAddMediaItems` qui remplace le `mediaId` envoyé par Android Auto par
+  le média complet (URI et métadonnées). Les providers sont lus avec `KoinPlatform.getKoin().getAll()`.
+- `androidApp` ne porte que la déclaration de l'app média : `<meta-data com.google.android.gms.car.application>` vers
+  `res/xml/automotive_app_desc.xml` (`<uses name="media"/>`).
+- **Tester** : installer *Android Auto Desktop Head Unit* (SDK Manager → SDK Tools), activer le mode développeur dans l'app
+  Android Auto du téléphone (taper 10 fois sur la version), « Démarrer le serveur d'unité principale » et cocher « Sources
+  inconnues » (l'app n'est pas installée depuis Google Play), puis lancer `adb forward tcp:5277 tcp:5277` et
+  `desktop-head-unit`. L'app apparaît dans la liste des applications média.
+
+**Android Automotive (AAOS)** : ajouter un module `automotiveApp` avec son manifeste (`<uses-feature
+android:name="android.hardware.type.automotive" android:required="true"/>`, même `automotive_app_desc.xml`), qui dépend de
+`core:player`, `feature:radiolive:{domain,data,auto}` et démarre Koin comme `RadioApplication`. Aucun code à réécrire : le
+service et le contenu sont ceux d'Android Auto.
+
+**CarPlay (à faire, non codé)**
+1. Demander à Apple l'entitlement *CarPlay Audio* (`com.apple.developer.carplay-audio`, formulaire sur developer.apple.com),
+   l'ajouter à un fichier `.entitlements` de `iosApp` et au profil de provisioning.
+2. Déclarer une scène CarPlay dans `UIApplicationSceneManifest` (rôle `CPTemplateApplicationSceneSessionRoleApplication`, classe
+   `CarPlaySceneDelegate`). L'app SwiftUI doit fournir cette configuration via un `UIApplicationDelegateAdaptor`
+   (`application(_:configurationForConnecting:options:)`), en gardant la scène fenêtre de SwiftUI pour l'écran du téléphone.
+3. `CarPlaySceneDelegate` (Swift, `CPTemplateApplicationSceneDelegate`) : à la connexion, construire un `CPListTemplate` avec
+   un `CPListItem` par média de la `MediaLibrary` (providers lus depuis Koin ; `RadioLiveAutoModule` à ajouter à
+   `IosKoinApplication`), lancer la lecture par `AudioPlayer.play` au toucher, puis afficher `CPNowPlayingTemplate`.
+   `MPNowPlayingInfoCenter`/`MPNowPlayingSession` sont déjà alimentés par `AvAudioPlayer` : le « À l'écoute » de CarPlay marche
+   sans travail de plus.
+4. Tester avec le simulateur CarPlay (iOS Simulator → I/O → External Displays → CarPlay), qui n'exige pas le profil Apple.
 
 ### Design system
 

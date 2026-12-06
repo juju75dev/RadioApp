@@ -10,12 +10,19 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import org.koin.mp.KoinPlatform
 
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
 
-    private var mediaSession: MediaSession? = null
+    private var mediaSession: MediaLibrarySession? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val handler = Handler(Looper.getMainLooper())
     private var retryPlayback: Runnable? = null
 
@@ -33,7 +40,8 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         player.addListener(RecoveryListener(player))
-        mediaSession = MediaSession.Builder(this, player).build()
+        val library = lazy { MediaLibrary(KoinPlatform.getKoin().getAll<MediaLibraryProvider>()) }
+        mediaSession = MediaLibrarySession.Builder(this, player, LibraryCallback(library, scope)).build()
     }
 
     private fun scheduleRetry(player: Player) {
@@ -64,7 +72,7 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = mediaSession
 
     @OptIn(UnstableApi::class)
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -77,6 +85,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         cancelRetry()
+        scope.cancel()
         mediaSession?.run {
             player.release()
             release()
