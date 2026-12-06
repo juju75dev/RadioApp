@@ -11,17 +11,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.radioapp.core.designsystem.RadioTheme
 import com.example.radioapp.core.designsystem.atom.PlayerBar
 import com.example.radioapp.core.designsystem.atom.RadioCard
+import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.presentation.generated.resources.Res
@@ -82,41 +83,11 @@ internal fun RadioListContent(
     }
 }
 
-@Preview
+@LightDarkPreview
 @Composable
 fun RadioListScreenPreview() {
     RadioTheme {
-        RadioListContent(
-            uiState = RadioListUiState(
-                radios = persistentListOf(
-                    previewRadio("France Inter", "Le direct de France Inter"),
-                    previewRadio("franceinfo", "franceinfo : Vivons bien informés. Le réflexe info"),
-                    previewRadio("ICI RCFM", baseline = null),
-                    previewRadio("FIP", "La radio la plus éclectique du monde"),
-                ),
-            ),
-            onRadioClick = {},
-        )
-    }
-}
-
-@Preview
-@Composable
-fun RadioListScreenLoadingPreview() {
-    RadioTheme {
-        RadioListContent(
-            uiState = RadioListUiState(isLoading = true),
-            onRadioClick = {},
-        )
-    }
-}
-
-/** Même assemblage que `App` : la barre de lecture flotte par-dessus la liste, qui défile derrière elle. */
-@Preview
-@Composable
-fun RadioListScreenWithPlayerBarPreview() {
-    RadioTheme {
-        Box(Modifier.fillMaxSize()) {
+        Surface(Modifier.fillMaxSize()) {
             RadioListContent(
                 uiState = RadioListUiState(
                     radios = persistentListOf(
@@ -124,27 +95,63 @@ fun RadioListScreenWithPlayerBarPreview() {
                         previewRadio("franceinfo", "franceinfo : Vivons bien informés. Le réflexe info"),
                         previewRadio("ICI RCFM", baseline = null),
                         previewRadio("FIP", "La radio la plus éclectique du monde"),
-                        previewRadio("France Culture", "L'esprit d'ouverture"),
-                        previewRadio("Mouv'", "Le son urbain"),
-                        previewRadio("France Musique", "La musique classique"),
-                        previewRadio("ICI Alsace", baseline = null),
-                        previewRadio("ICI Armorique", baseline = null),
-                        previewRadio("ICI Auxerre", baseline = null),
-                        previewRadio("ICI Azur", baseline = null),
-                        previewRadio("ICI Béarn Bigorre", baseline = null),
                     ),
                 ),
                 onRadioClick = {},
             )
-            PlayerBar(
-                title = "France Inter",
-                description = "Le direct de France Inter",
-                isPlaying = true,
-                onPlayPauseClick = {},
-                onCloseClick = {},
-                onClick = {},
-                modifier = Modifier.align(Alignment.BottomCenter),
+        }
+    }
+}
+
+@LightDarkPreview
+@Composable
+fun RadioListScreenLoadingPreview() {
+    RadioTheme {
+        Surface(Modifier.fillMaxSize()) {
+            RadioListContent(
+                uiState = RadioListUiState(isLoading = true),
+                onRadioClick = {},
             )
+        }
+    }
+}
+
+/** Même assemblage que `App` : la barre de lecture flotte par-dessus la liste, qui défile derrière elle. */
+@LightDarkPreview
+@Composable
+fun RadioListScreenWithPlayerBarPreview() {
+    RadioTheme {
+        Surface(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize()) {
+                RadioListContent(
+                    uiState = RadioListUiState(
+                        radios = persistentListOf(
+                            previewRadio("France Inter", "Le direct de France Inter"),
+                            previewRadio("franceinfo", "franceinfo : Vivons bien informés. Le réflexe info"),
+                            previewRadio("ICI RCFM", baseline = null),
+                            previewRadio("FIP", "La radio la plus éclectique du monde"),
+                            previewRadio("France Culture", "L'esprit d'ouverture"),
+                            previewRadio("Mouv'", "Le son urbain"),
+                            previewRadio("France Musique", "La musique classique"),
+                            previewRadio("ICI Alsace", baseline = null),
+                            previewRadio("ICI Armorique", baseline = null),
+                            previewRadio("ICI Auxerre", baseline = null),
+                            previewRadio("ICI Azur", baseline = null),
+                            previewRadio("ICI Béarn Bigorre", baseline = null),
+                        ),
+                    ),
+                    onRadioClick = {},
+                )
+                PlayerBar(
+                    title = "France Inter",
+                    description = "Le direct de France Inter",
+                    isPlaying = true,
+                    onPlayPauseClick = {},
+                    onCloseClick = {},
+                    onClick = {},
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
         }
     }
 }

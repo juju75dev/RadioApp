@@ -16,8 +16,12 @@ private object FunctionNameCapturer : AndroidComposePreviewTester.Capturer {
 
     override fun capture(parameter: AndroidComposePreviewTester.CaptureParameter) {
         val directory = parameter.filePath.substringBeforeLast('/', missingDelimiterValue = "")
-        val fileName = parameter.filePath.substringAfterLast('/')
-            .removePrefix("${parameter.preview.declaringClass}.")
+        val previewName = parameter.preview.previewInfo.name
+        val fileName = if (previewName.isNotEmpty()) {
+            "${parameter.preview.methodName}_$previewName.png"
+        } else {
+            parameter.filePath.substringAfterLast('/').removePrefix("${parameter.preview.declaringClass}.")
+        }
         val filePath = if (directory.isEmpty()) fileName else "$directory/$fileName"
         default.capture(parameter.copy(filePath = filePath))
     }

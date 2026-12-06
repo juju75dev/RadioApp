@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import com.example.radioapp.core.designsystem.RadioTheme
 import com.example.radioapp.core.designsystem.generated.resources.Res
@@ -43,6 +42,7 @@ import com.example.radioapp.core.designsystem.generated.resources.player_bar_exp
 import com.example.radioapp.core.designsystem.generated.resources.player_bar_loading
 import com.example.radioapp.core.designsystem.generated.resources.player_bar_pause
 import com.example.radioapp.core.designsystem.generated.resources.player_bar_play
+import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.colors.Colors
 import com.example.radioapp.core.designsystem.token.dimensions.Elevation
 import com.example.radioapp.core.designsystem.token.dimensions.Radius
@@ -219,7 +219,7 @@ private fun PlayerBarIndicator(isPlaying: Boolean, isLoading: Boolean) {
     )
 }
 
-@Preview
+@LightDarkPreview
 @Composable
 fun PlayerBarPlayingPreview() {
     RadioTheme {
@@ -234,7 +234,7 @@ fun PlayerBarPlayingPreview() {
     }
 }
 
-@Preview
+@LightDarkPreview
 @Composable
 fun PlayerBarPausedPreview() {
     RadioTheme {
@@ -249,7 +249,7 @@ fun PlayerBarPausedPreview() {
     }
 }
 
-@Preview
+@LightDarkPreview
 @Composable
 fun PlayerBarLoadingPreview() {
     RadioTheme {
@@ -265,7 +265,7 @@ fun PlayerBarLoadingPreview() {
     }
 }
 
-@Preview
+@LightDarkPreview
 @Composable
 fun PlayerBarWithoutDescriptionPreview() {
     RadioTheme {
@@ -273,7 +273,7 @@ fun PlayerBarWithoutDescriptionPreview() {
     }
 }
 
-@Preview
+@LightDarkPreview
 @Composable
 fun PlayerBarExpandedPreview() {
     RadioTheme {
@@ -289,7 +289,7 @@ fun PlayerBarExpandedPreview() {
     }
 }
 
-@Preview
+@LightDarkPreview
 @Composable
 fun PlayerBarExpandedLongDescriptionPreview() {
     RadioTheme {
@@ -305,17 +305,3 @@ fun PlayerBarExpandedLongDescriptionPreview() {
     }
 }
 
-@Preview
-@Composable
-fun PlayerBarDarkPreview() {
-    RadioTheme(darkTheme = true) {
-        PlayerBar(
-            title = "France Inter",
-            description = "Le direct de France Inter",
-            isPlaying = true,
-            onPlayPauseClick = {},
-            onCloseClick = {},
-            onClick = {},
-        )
-    }
-}

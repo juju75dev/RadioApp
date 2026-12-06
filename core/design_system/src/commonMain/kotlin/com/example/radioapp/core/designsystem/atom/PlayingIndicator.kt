@@ -17,8 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
 import com.example.radioapp.core.designsystem.RadioTheme
+import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.dimensions.Sizing
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
 
@@ -76,7 +76,7 @@ private fun Bars(color: Color, modifier: Modifier, fractionOf: (index: Int) -> F
     }
 }
 
-@Preview
+@LightDarkPreview
 @Composable
 fun PlayingIndicatorPlayingPreview() {
     RadioTheme {
@@ -84,7 +84,7 @@ fun PlayingIndicatorPlayingPreview() {
     }
 }
 
-@Preview
+@LightDarkPreview
 @Composable
 fun PlayingIndicatorPausedPreview() {
     RadioTheme {
