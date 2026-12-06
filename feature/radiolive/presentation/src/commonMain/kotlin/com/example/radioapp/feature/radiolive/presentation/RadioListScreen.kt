@@ -21,14 +21,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.radioapp.core.designsystem.RadioTheme
 import com.example.radioapp.core.designsystem.adaptive.rememberIsLargeScreen
+import com.example.radioapp.core.designsystem.atom.DSButton
 import com.example.radioapp.core.designsystem.atom.RadioCard
 import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.presentation.generated.resources.Res
+import com.example.radioapp.feature.radiolive.presentation.generated.resources.radio_list_error
+import com.example.radioapp.feature.radiolive.presentation.generated.resources.radio_list_retry
 import com.example.radioapp.feature.radiolive.presentation.generated.resources.radio_list_title
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
@@ -45,16 +49,22 @@ internal fun RadioListScreen(
         viewModel.loadRadios()
     }
 
-    RadioListContent(uiState, viewModel::onRadioClick, modifier, isLargeScreen = rememberIsLargeScreen())
+    RadioListContent(
+        uiState = uiState,
+        onRadioClick = viewModel::onRadioClick,
+        onRetryClick = viewModel::loadRadios,
+        modifier = modifier,
+        isLargeScreen = rememberIsLargeScreen(),
+    )
 }
 
 private const val LARGE_SCREEN_COLUMNS = 2
 
-/** Liste simple sur petit écran ; sur grand écran ([isLargeScreen]), grille défilante à [LARGE_SCREEN_COLUMNS] colonnes. */
 @Composable
 internal fun RadioListContent(
     uiState: RadioListUiState,
     onRadioClick: (Radio) -> Unit,
+    onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
     isLargeScreen: Boolean = false,
 ) {
@@ -72,6 +82,8 @@ internal fun RadioListContent(
             ) {
                 CircularProgressIndicator()
             }
+        } else if (uiState.hasError && uiState.radios.isEmpty()) {
+            RadioListError(onRetryClick, Modifier.weight(1f).fillMaxWidth())
         } else if (isLargeScreen) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(LARGE_SCREEN_COLUMNS),
@@ -95,6 +107,23 @@ internal fun RadioListContent(
                 }
             }
         }
+    }
+}
+
+/** Message d'erreur centré, avec le bouton pour relancer le chargement en dessous. */
+@Composable
+private fun RadioListError(onRetryClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(Spacing.medium),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.CenterVertically),
+    ) {
+        Text(
+            text = stringResource(Res.string.radio_list_error),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        DSButton(text = stringResource(Res.string.radio_list_retry), onClick = onRetryClick)
     }
 }
 
@@ -122,6 +151,7 @@ fun RadioListScreenPreview() {
                     ),
                 ),
                 onRadioClick = {},
+                onRetryClick = {},
             )
         }
     }
@@ -135,6 +165,21 @@ fun RadioListScreenLoadingPreview() {
             RadioListContent(
                 uiState = RadioListUiState(isLoading = true),
                 onRadioClick = {},
+                onRetryClick = {},
+            )
+        }
+    }
+}
+
+@LightDarkPreview
+@Composable
+fun RadioListScreenErrorPreview() {
+    RadioTheme {
+        Surface(Modifier.fillMaxSize()) {
+            RadioListContent(
+                uiState = RadioListUiState(hasError = true),
+                onRadioClick = {},
+                onRetryClick = {},
             )
         }
     }
@@ -159,6 +204,7 @@ fun RadioListScreenGridPreview() {
                     ),
                 ),
                 onRadioClick = {},
+                onRetryClick = {},
                 isLargeScreen = true,
             )
         }

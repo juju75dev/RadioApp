@@ -1,3 +1,5 @@
 <resources>
     <string name="radio_list_title">La radio en direct</string>
+    <string name="radio_list_error">Impossible de charger les radios.</string>
+    <string name="radio_list_retry">Réessayer</string>
 </resources>

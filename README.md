@@ -179,7 +179,9 @@ Exemple : `RadioListViewModel` (`@KoinViewModel`) reçoit `GetRadiosUseCase` et 
 `koinViewModel()`, lance `loadRadios()` dans un `LaunchedEffect(Unit)` au premier affichage, collecte l'état avec
 `collectAsStateWithLifecycle` et le passe à `RadioListContent`, qui affiche les noms des radios. Le `@Preview`
 utilise `RadioListContent` directement : il n'a pas besoin de Koin, ce qui permet aux screenshot tests de tourner.
-En cas d'échec de l'appel, la liste reste vide (pas encore de gestion d'erreur).
+En cas d'échec de l'appel, `RadioListUiState.hasError` passe à vrai : si aucune radio n'est affichée, un message
+d'erreur centré et un bouton « Réessayer » (`DSButton`, qui rappelle `loadRadios()`) remplacent la liste ; si une liste
+est déjà chargée, elle reste affichée. L'erreur est effacée au chargement suivant.
 
 ### Navigation : Navigation 3
 
@@ -229,6 +231,18 @@ partagé par toutes les features, dans le module `core:player` :
     l'`AVPlayer` publie l'état de lecture, le titre et la baseline (marqué « en direct ») sont posés sur l'`AVPlayerItem`,
     les boutons lecture/pause sur le `remoteCommandCenter` de la session (commandes de piste désactivées). C'est l'équivalent iOS de la notification Android.
 
+**Flux inaccessible et reprise automatique.** Si le player démarre mais ne peut pas récupérer les données (réseau coupé,
+serveur en panne), `PlaybackState.isBuffering` reste vrai : la barre de lecture garde le loader à la place du bouton
+lecture/pause et ses barres restent figées, jusqu'au retour du flux. La lecture reprend alors d'elle-même :
+- **Android** : ExoPlayer abandonne après quelques essais et passe en erreur ; `PlaybackService` relance alors le
+  chargement toutes les 3 s (`prepare()`) tant qu'on veut jouer. Seules les erreurs récupérables sont retentées
+  (`PlaybackException.isRecoverable()` : réseau, délai dépassé, statut HTTP, fenêtre du direct) ; `Media3AudioPlayer` les
+  publie comme de la mise en mémoire tampon ;
+- **iOS** : l'`AVPlayer` gère seul une coupure en cours de lecture (mise en mémoire tampon puis reprise) ; si
+  l'`AVPlayerItem` échoue pour de bon (flux inaccessible au démarrage, longue coupure), `AvAudioPlayer` le recrée toutes
+  les 3 s tant qu'on veut jouer (`wantsToPlay`, faux après une pause de l'utilisateur). Limite : app en arrière-plan sans
+  son, iOS peut suspendre l'app et donc les tentatives jusqu'au retour au premier plan.
+
 Chaque feature garde son propre port et l'adapte au moteur. La feature radiolive déclare `RadioPlayer` dans son domaine
 (utilisé par `PlayRadioUseCase` et `RadioListViewModel.onRadioClick`) ; `feature:radiolive:data` l'implémente avec
 `RadioPlayerImpl`, qui convertit une `Radio` en `PlayableMedia`. Une future feature (podcasts…) fera de même : sa
@@ -242,8 +256,9 @@ la dépendance.
 
 Il est organisé en packages (`com.example.radioapp.core.designsystem`) :
 
-- `atom/` : composants de base réutilisables, par exemple `RadioCard` (carte cliquable avec effet ripple, un titre
-  et une description facultative en plus petit) ;
+- `atom/` : composants de base réutilisables, par exemple `DSButton` (le bouton de base : texte sur fond de la couleur
+  de la marque, texte foncé `Colors.onBrand`) et `RadioCard` (carte cliquable avec effet ripple, un titre et une
+  description facultative en plus petit) ;
 - `token/` : les valeurs de design, pour ne pas écrire de valeurs en dur dans les composants ni dans les écrans.
   `token/dimensions/` regroupe les échelles partagées par tous les composants (`Spacing`, `Radius`, `Elevation`, `Sizing`, `Stroke`) ;
   `token/colors/` les couleurs de la marque (`Colors`). Pas de fichier de tokens par composant.

@@ -7,8 +7,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import com.example.radioapp.core.designsystem.token.colors.Colors
 
-private val LightColors = lightColorScheme(primary = Colors.brand)
-private val DarkColors = darkColorScheme(primary = Colors.brand)
+private val LightColors = lightColorScheme(primary = Colors.brand, onPrimary = Colors.onBrand)
+private val DarkColors = darkColorScheme(primary = Colors.brand, onPrimary = Colors.onBrand)
 
 @Composable
 fun RadioTheme(

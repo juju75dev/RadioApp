@@ -18,6 +18,8 @@ import org.koin.core.annotation.KoinViewModel
 data class RadioListUiState(
     val radios: ImmutableList<Radio> = persistentListOf(),
     val isLoading: Boolean = false,
+    /** Le dernier chargement a échoué (effacé au chargement suivant) : l'écran propose de réessayer. */
+    val hasError: Boolean = false,
 )
 
 @KoinViewModel
@@ -36,10 +38,10 @@ internal class RadioListViewModel(
 
     fun loadRadios() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            getRadiosUseCase().onSuccess { radios ->
-                _uiState.update { it.copy(radios = radios.toImmutableList()) }
-            }
+            _uiState.update { it.copy(isLoading = true, hasError = false) }
+            getRadiosUseCase()
+                .onSuccess { radios -> _uiState.update { it.copy(radios = radios.toImmutableList()) } }
+                .onFailure { _uiState.update { it.copy(hasError = true) } }
             _uiState.update { it.copy(isLoading = false) }
         }
     }

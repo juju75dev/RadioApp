@@ -134,4 +134,81 @@ internal class RadioListViewModelTest {
 
         assertFalse(viewModel.uiState.value.isLoading)
     }
+
+    @Test
+    fun `has no error before loadRadios is called`() = runTest(dispatcher) {
+        assertFalse(viewModel().uiState.value.hasError)
+    }
+
+    @Test
+    fun `has no error after a success`() = runTest(dispatcher) {
+        val viewModel = viewModel(Result.success(listOf(radio("A"))))
+
+        viewModel.loadRadios()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.hasError)
+    }
+
+    @Test
+    fun `reports an error after a failure`() = runTest(dispatcher) {
+        val viewModel = viewModel(Result.failure(IllegalStateException("boom")))
+
+        viewModel.loadRadios()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.hasError)
+    }
+
+    @Test
+    fun `retrying clears the error while loading then shows the radios`() = runTest(dispatcher) {
+        var response: Result<List<Radio>> = Result.failure(IllegalStateException("boom"))
+        val gate = CompletableDeferred<Unit>()
+        val viewModel = RadioListViewModel(
+            GetRadiosUseCase(
+                object : RadioLiveRepository {
+                    override suspend fun getRadios(): Result<List<Radio>> {
+                        if (response.isSuccess) gate.await()
+                        return response
+                    }
+                },
+            ),
+            PlayRadioUseCase(FakePlayer()),
+        )
+        viewModel.loadRadios()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.hasError)
+
+        response = Result.success(listOf(radio("A")))
+        viewModel.loadRadios()
+        runCurrent()
+        assertFalse(viewModel.uiState.value.hasError)
+        assertTrue(viewModel.uiState.value.isLoading)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.hasError)
+        assertEquals(1, viewModel.uiState.value.radios.size)
+    }
+
+    @Test
+    fun `a failed reload keeps the radios already loaded`() = runTest(dispatcher) {
+        var response: Result<List<Radio>> = Result.success(listOf(radio("A")))
+        val viewModel = RadioListViewModel(
+            GetRadiosUseCase(
+                object : RadioLiveRepository {
+                    override suspend fun getRadios(): Result<List<Radio>> = response
+                },
+            ),
+            PlayRadioUseCase(FakePlayer()),
+        )
+        viewModel.loadRadios()
+        advanceUntilIdle()
+
+        response = Result.failure(IllegalStateException("boom"))
+        viewModel.loadRadios()
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.radios.size)
+    }
 }
