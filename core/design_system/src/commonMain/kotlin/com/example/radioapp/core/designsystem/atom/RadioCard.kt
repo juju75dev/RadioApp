@@ -13,11 +13,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.radioapp.core.designsystem.RadioTheme
-import com.example.radioapp.core.designsystem.token.RadioCardTokens
+import com.example.radioapp.core.designsystem.token.dimensions.Elevation
+import com.example.radioapp.core.designsystem.token.dimensions.Radius
+import com.example.radioapp.core.designsystem.token.dimensions.Spacing
 
 /**
  * Carte cliquable (effet ripple) avec un titre et, en plus petit, une description facultative.
- * Dimensions : [RadioCardTokens].
  */
 @Composable
 fun RadioCard(
@@ -29,12 +30,12 @@ fun RadioCard(
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(RadioCardTokens.cornerRadius),
-        elevation = CardDefaults.cardElevation(defaultElevation = RadioCardTokens.elevation),
+        shape = RoundedCornerShape(Radius.small),
+        elevation = CardDefaults.cardElevation(defaultElevation = Elevation.small),
     ) {
         Column(
-            modifier = Modifier.padding(RadioCardTokens.contentPadding),
-            verticalArrangement = Arrangement.spacedBy(RadioCardTokens.contentSpacing),
+            modifier = Modifier.padding(Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xSmall),
         ) {
             Text(text = title, style = MaterialTheme.typography.titleMedium)
             if (description != null) {

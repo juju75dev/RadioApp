@@ -3,4 +3,6 @@
     <string name="player_bar_pause">Pause</string>
     <string name="player_bar_close">Fermer le lecteur</string>
     <string name="player_bar_loading">Chargement</string>
+    <string name="player_bar_expand">Agrandir le lecteur</string>
+    <string name="player_bar_collapse">Réduire le lecteur</string>
 </resources>

@@ -229,8 +229,9 @@ Il est organisé en packages (`com.example.radioapp.core.designsystem`) :
 
 - `atom/` : composants de base réutilisables, par exemple `RadioCard` (carte cliquable avec effet ripple, un titre
   et une description facultative en plus petit) ;
-- `token/` : les dimensions, pour ne pas écrire de valeurs en dur dans les composants ni dans les écrans
-  (`RadioCardTokens` pour la carte, `Spacing` pour les espacements communs).
+- `token/` : les valeurs de design, pour ne pas écrire de valeurs en dur dans les composants ni dans les écrans.
+  `token/dimensions/` regroupe les échelles partagées par tous les composants (`Spacing`, `Radius`, `Elevation`, `Sizing`, `Stroke`) ;
+  `token/colors/` les couleurs de la marque (`Colors`). Pas de fichier de tokens par composant.
 
 `RadioListScreen` affiche les radios dans une `LazyColumn` de `RadioCard`, espacées avec `Spacing`. Le sous-titre
 d'une carte est la `baseline` de la radio quand elle existe.

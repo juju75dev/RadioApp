@@ -1,5 +1,6 @@
 package com.example.radioapp.feature.radiolive.data.remote
 
+import com.example.radioapp.feature.radiolive.data.di.RADIO_FRANCE_CLIENT
 import com.example.radioapp.feature.radiolive.data.remote.dto.BrandDto
 import com.example.radioapp.feature.radiolive.data.remote.dto.BrandsData
 import com.example.radioapp.feature.radiolive.data.remote.dto.GraphQlRequest
@@ -10,6 +11,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import org.koin.core.annotation.Named
 import org.koin.core.annotation.Singleton
 
 internal class GraphQlException(messages: List<String>) : Exception(messages.joinToString("; "))
@@ -31,7 +33,7 @@ internal const val BRANDS_QUERY = """
 """
 
 @Singleton
-internal class RadioFranceApi(private val client: HttpClient) {
+internal class RadioFranceApi(@Named(RADIO_FRANCE_CLIENT) private val client: HttpClient) {
 
     suspend fun getBrands(): List<BrandDto> {
         val response: GraphQlResponse<BrandsData> = client.post {

@@ -20,8 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.radioapp.core.designsystem.RadioTheme
+import com.example.radioapp.core.designsystem.atom.PlayerBar
 import com.example.radioapp.core.designsystem.atom.RadioCard
-import com.example.radioapp.core.designsystem.token.Spacing
+import com.example.radioapp.core.designsystem.token.dimensions.Spacing
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.presentation.generated.resources.Res
 import com.example.radioapp.feature.radiolive.presentation.generated.resources.radio_list_title
@@ -30,7 +31,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun RadioListScreen(
+internal fun RadioListScreen(
     modifier: Modifier = Modifier,
     viewModel: RadioListViewModel = koinViewModel(),
 ) {
@@ -107,6 +108,44 @@ fun RadioListScreenLoadingPreview() {
             uiState = RadioListUiState(isLoading = true),
             onRadioClick = {},
         )
+    }
+}
+
+/** Même assemblage que `App` : la barre de lecture flotte par-dessus la liste, qui défile derrière elle. */
+@Preview
+@Composable
+fun RadioListScreenWithPlayerBarPreview() {
+    RadioTheme {
+        Box(Modifier.fillMaxSize()) {
+            RadioListContent(
+                uiState = RadioListUiState(
+                    radios = persistentListOf(
+                        previewRadio("France Inter", "Le direct de France Inter"),
+                        previewRadio("franceinfo", "franceinfo : Vivons bien informés. Le réflexe info"),
+                        previewRadio("ICI RCFM", baseline = null),
+                        previewRadio("FIP", "La radio la plus éclectique du monde"),
+                        previewRadio("France Culture", "L'esprit d'ouverture"),
+                        previewRadio("Mouv'", "Le son urbain"),
+                        previewRadio("France Musique", "La musique classique"),
+                        previewRadio("ICI Alsace", baseline = null),
+                        previewRadio("ICI Armorique", baseline = null),
+                        previewRadio("ICI Auxerre", baseline = null),
+                        previewRadio("ICI Azur", baseline = null),
+                        previewRadio("ICI Béarn Bigorre", baseline = null),
+                    ),
+                ),
+                onRadioClick = {},
+            )
+            PlayerBar(
+                title = "France Inter",
+                description = "Le direct de France Inter",
+                isPlaying = true,
+                onPlayPauseClick = {},
+                onCloseClick = {},
+                onClick = {},
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
     }
 }
 

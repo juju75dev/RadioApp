@@ -1,10 +1,11 @@
 package com.example.radioapp.presentation
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
@@ -28,10 +29,10 @@ fun App() {
         Surface(Modifier.fillMaxSize()) {
             val backStack = rememberNavBackStack(navConfig, RadioListRoute)
 
-            Column(Modifier.fillMaxSize().safeContentPadding()) {
+            Box(Modifier.fillMaxSize().safeContentPadding()) {
                 NavDisplay(
                     backStack = backStack,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxSize(),
                     entryDecorators = listOf(
                         rememberSaveableStateHolderNavEntryDecorator(),
                         rememberViewModelStoreNavEntryDecorator(),

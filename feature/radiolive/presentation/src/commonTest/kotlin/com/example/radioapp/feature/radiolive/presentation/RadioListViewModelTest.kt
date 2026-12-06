@@ -23,7 +23,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class RadioListViewModelTest {
+internal class RadioListViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
 

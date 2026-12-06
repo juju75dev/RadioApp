@@ -21,7 +21,7 @@ data class RadioListUiState(
 )
 
 @KoinViewModel
-class RadioListViewModel(
+internal class RadioListViewModel(
     private val getRadiosUseCase: GetRadiosUseCase,
     private val playRadioUseCase: PlayRadioUseCase,
 ) : ViewModel() {

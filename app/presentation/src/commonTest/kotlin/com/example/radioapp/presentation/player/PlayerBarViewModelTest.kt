@@ -75,10 +75,10 @@ class PlayerBarViewModelTest {
         val job = launch { viewModel.uiState.collect {} }
 
         player.play(franceInter)
-        assertEquals(PlayerBarUiState("France Inter", "Le direct de France Inter", isPlaying = true, isLoading = false), viewModel.uiState.value)
+        assertEquals(PlayerBarUiState("France Inter", "Le direct de France Inter", isPlaying = true, isLoading = false, isExpanded = false), viewModel.uiState.value)
 
         player.emit(PlaybackState(franceInter, isPlaying = false))
-        assertEquals(PlayerBarUiState("France Inter", "Le direct de France Inter", isPlaying = false, isLoading = false), viewModel.uiState.value)
+        assertEquals(PlayerBarUiState("France Inter", "Le direct de France Inter", isPlaying = false, isLoading = false, isExpanded = false), viewModel.uiState.value)
 
         player.stop()
         assertNull(viewModel.uiState.value)
@@ -126,12 +126,42 @@ class PlayerBarViewModelTest {
 
         player.emit(PlaybackState(franceInter, isPlaying = true, isBuffering = true))
         assertEquals(
-            PlayerBarUiState("France Inter", "Le direct de France Inter", isPlaying = true, isLoading = true),
+            PlayerBarUiState("France Inter", "Le direct de France Inter", isPlaying = true, isLoading = true, isExpanded = false),
             viewModel.uiState.value,
         )
 
         player.emit(PlaybackState(franceInter, isPlaying = true, isBuffering = false))
         assertEquals(false, viewModel.uiState.value?.isLoading)
+        job.cancel()
+    }
+
+    @Test
+    fun `bar click expands then collapses the bar`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer().apply { play(franceInter) }
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+        assertEquals(false, viewModel.uiState.value?.isExpanded)
+
+        viewModel.onBarClick()
+        assertEquals(true, viewModel.uiState.value?.isExpanded)
+
+        viewModel.onBarClick()
+        assertEquals(false, viewModel.uiState.value?.isExpanded)
+        job.cancel()
+    }
+
+    @Test
+    fun `the next media starts collapsed after the player was closed while expanded`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer().apply { play(franceInter) }
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+        viewModel.onBarClick()
+
+        player.stop()
+        assertNull(viewModel.uiState.value)
+
+        player.play(franceInter)
+        assertEquals(false, viewModel.uiState.value?.isExpanded)
         job.cancel()
     }
 }

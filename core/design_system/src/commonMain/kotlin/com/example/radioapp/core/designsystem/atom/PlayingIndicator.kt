@@ -14,60 +14,57 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.example.radioapp.core.designsystem.RadioTheme
-import com.example.radioapp.core.designsystem.token.PlayingIndicatorTokens as Tokens
+import com.example.radioapp.core.designsystem.token.dimensions.Sizing
+import com.example.radioapp.core.designsystem.token.dimensions.Spacing
 
-/**
- * Égaliseur animé : des barres qui montent et descendent tant que [isPlaying] est vrai, figées sinon.
- * Purement décoratif (pas de description) : le bouton lecture/pause porte déjà le sens pour l'accessibilité.
- * Dimensions et rythme : [Tokens].
- */
+private val restFractions = listOf(0.4f, 0.7f, 0.5f)
+private const val MIN_ANIMATED_FRACTION = 0.3f
+private val durationsMillis = listOf(450, 600, 520)
+private val startOffsetsMillis = listOf(0, 200, 350)
+
 @Composable
 fun PlayingIndicator(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val color = MaterialTheme.colorScheme.primary
     if (isPlaying) {
         AnimatedBars(color, modifier)
     } else {
-        // Pas de transition infinie à l'arrêt : l'animation n'existe que pendant la lecture.
-        Bars(color, modifier) { index -> Tokens.restFractions[index] }
+        Bars(color, modifier) { index -> restFractions[index] }
     }
 }
 
 @Composable
 private fun AnimatedBars(color: Color, modifier: Modifier) {
     val transition = rememberInfiniteTransition(label = "PlayingIndicator")
-    val fractions = Tokens.restFractions.indices.map { index ->
+    val fractions = restFractions.indices.map { index ->
         transition.animateFloat(
-            initialValue = Tokens.minAnimatedFraction,
+            initialValue = MIN_ANIMATED_FRACTION,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(Tokens.durationsMillis[index], easing = LinearEasing),
+                animation = tween(durationsMillis[index], easing = LinearEasing),
                 repeatMode = RepeatMode.Reverse,
-                initialStartOffset = StartOffset(Tokens.startOffsetsMillis[index], StartOffsetType.FastForward),
+                initialStartOffset = StartOffset(startOffsetsMillis[index], StartOffsetType.FastForward),
             ),
             label = "bar$index",
         )
     }
-    // La valeur n'est lue que pendant le dessin : l'animation ne recompose pas à chaque image.
     Bars(color, modifier) { index -> fractions[index].value }
 }
 
 @Composable
 private fun Bars(color: Color, modifier: Modifier, fractionOf: (index: Int) -> Float) {
-    val barCount = Tokens.restFractions.size
-    val width = Tokens.barWidth * barCount + Tokens.barSpacing * (barCount - 1)
-    Canvas(modifier.size(width, Tokens.height)) {
-        val barWidth = Tokens.barWidth.toPx()
-        val step = barWidth + Tokens.barSpacing.toPx()
+    val barCount = restFractions.size
+    val width = Sizing.xxSmall * barCount + Spacing.xSmall * (barCount - 1)
+    Canvas(modifier.size(width, Sizing.small)) {
+        val barWidth = Sizing.xxSmall.toPx()
+        val step = barWidth + Spacing.xSmall.toPx()
         repeat(barCount) { index ->
             val barHeight = size.height * fractionOf(index)
             drawRect(
@@ -83,7 +80,7 @@ private fun Bars(color: Color, modifier: Modifier, fractionOf: (index: Int) -> F
 @Composable
 fun PlayingIndicatorPlayingPreview() {
     RadioTheme {
-        PlayingIndicator(isPlaying = true, modifier = Modifier.padding(8.dp))
+        PlayingIndicator(isPlaying = true, modifier = Modifier.padding(Spacing.small))
     }
 }
 
@@ -91,6 +88,6 @@ fun PlayingIndicatorPlayingPreview() {
 @Composable
 fun PlayingIndicatorPausedPreview() {
     RadioTheme {
-        PlayingIndicator(isPlaying = false, modifier = Modifier.padding(8.dp))
+        PlayingIndicator(isPlaying = false, modifier = Modifier.padding(Spacing.small))
     }
 }
