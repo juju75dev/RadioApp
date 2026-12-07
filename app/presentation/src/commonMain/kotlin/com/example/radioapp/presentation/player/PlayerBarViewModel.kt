@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.radioapp.core.player.AudioPlayer
 import com.example.radioapp.core.player.PlayableMedia
 import com.example.radioapp.core.player.Program
+import com.example.radioapp.domain.usecase.ObserveCarConnectionUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -33,11 +34,13 @@ data class PlayerBarUiState(
     val isExpanded: Boolean,
     val program: String? = null,
     val programProgress: Float? = null,
+    val isCarConnected: Boolean = false,
 )
 
 @KoinViewModel
 class PlayerBarViewModel(
     private val audioPlayer: AudioPlayer,
+    observeCarConnection: ObserveCarConnectionUseCase,
 ) : ViewModel() {
 
     private val isExpanded = MutableStateFlow(false)
@@ -48,7 +51,12 @@ class PlayerBarViewModel(
         .distinctUntilChangedBy { it?.id }
         .flatMapLatest { media -> if (media == null) flowOf(null) else programUpdates(media) }
 
-    val uiState: StateFlow<PlayerBarUiState?> = combine(audioPlayer.state, isExpanded, program) { state, expanded, program ->
+    val uiState: StateFlow<PlayerBarUiState?> = combine(
+        audioPlayer.state,
+        isExpanded,
+        program,
+        observeCarConnection(),
+    ) { state, expanded, program, isCarConnected ->
         state.media?.let {
             PlayerBarUiState(
                 title = it.title,
@@ -58,6 +66,7 @@ class PlayerBarViewModel(
                 isExpanded = expanded,
                 program = program?.takeIf { p -> p.mediaId == it.id }?.title,
                 programProgress = program?.takeIf { p -> p.mediaId == it.id }?.progress,
+                isCarConnected = isCarConnected,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)

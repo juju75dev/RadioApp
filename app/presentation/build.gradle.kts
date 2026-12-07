@@ -14,6 +14,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(project(":core:player"))
+            implementation(project(":app:domain"))
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.archunit)

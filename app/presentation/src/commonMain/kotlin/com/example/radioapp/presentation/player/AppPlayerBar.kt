@@ -58,6 +58,7 @@ fun AppPlayerBar(
                 description = state.description,
                 program = state.program,
                 programProgress = state.programProgress,
+                isCarConnected = state.isCarConnected,
                 cover = RadioLiveCoverImage,
                 isPlaying = state.isPlaying,
                 isLoading = state.isLoading,

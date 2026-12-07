@@ -1,6 +1,11 @@
 package com.example.radioapp.core.designsystem.molecule
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,9 +40,11 @@ import com.example.radioapp.core.designsystem.atom.Cover
 import com.example.radioapp.core.designsystem.atom.DSProgressBar
 import com.example.radioapp.core.designsystem.atom.PlayingIndicator
 import com.example.radioapp.core.designsystem.generated.resources.Res
+import com.example.radioapp.core.designsystem.generated.resources.ic_car
 import com.example.radioapp.core.designsystem.generated.resources.ic_close
 import com.example.radioapp.core.designsystem.generated.resources.ic_pause
 import com.example.radioapp.core.designsystem.generated.resources.ic_play
+import com.example.radioapp.core.designsystem.generated.resources.player_bar_car_connected
 import com.example.radioapp.core.designsystem.generated.resources.player_bar_close
 import com.example.radioapp.core.designsystem.generated.resources.player_bar_collapse
 import com.example.radioapp.core.designsystem.generated.resources.player_bar_expand
@@ -81,6 +88,7 @@ fun PlayerBar(
     program: String? = null,
     programProgress: Float? = null,
     cover: DrawableResource? = null,
+    isCarConnected: Boolean = false,
 ) {
     val cornerRadius by animateDpAsState(
         if (isExpanded) Radius.large else Radius.medium,
@@ -108,8 +116,8 @@ fun PlayerBar(
     ) {
         Box(Modifier.animateContentSize().clickable(onClickLabel = clickLabel, onClick = onClick)) {
             if (isExpanded) {
-                ExpandedContent(title, description, program, programProgress, cover, isPlaying, isLoading, onPlayPauseClick, onCloseClick)
-            } else {MiniContent(title, description, program, programProgress, isPlaying, isLoading, onPlayPauseClick, onCloseClick)
+                ExpandedContent(title, description, program, programProgress, cover, isCarConnected, isPlaying, isLoading, onPlayPauseClick, onCloseClick)
+            } else {MiniContent(title, program, programProgress, isCarConnected, isPlaying, isLoading, onPlayPauseClick, onCloseClick)
             }
         }
     }
@@ -129,9 +137,9 @@ private fun ProgramProgress(progress: Float, modifier: Modifier = Modifier) {
 @Composable
 private fun MiniContent(
     title: String,
-    description: String?,
     program: String?,
     programProgress: Float?,
+    isCarConnected: Boolean,
     isPlaying: Boolean,
     isLoading: Boolean,
     onPlayPauseClick: () -> Unit,
@@ -146,7 +154,7 @@ private fun MiniContent(
             horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             PlayerBarTexts(title, description = program, expanded = false, modifier = Modifier.weight(1f))
-            PlayerBarControls(isPlaying, isLoading, onPlayPauseClick, onCloseClick)
+            PlayerBarControls(isCarConnected, isPlaying, isLoading, onPlayPauseClick, onCloseClick)
         }
         if (programProgress != null) ProgramProgress(programProgress)
     }
@@ -159,6 +167,7 @@ private fun ExpandedContent(
     program: String?,
     programProgress: Float?,
     cover: DrawableResource?,
+    isCarConnected: Boolean,
     isPlaying: Boolean,
     isLoading: Boolean,
     onPlayPauseClick: () -> Unit,
@@ -181,13 +190,14 @@ private fun ExpandedContent(
             )
         }
         if (program != null) PlayerBarProgram(program)
-        PlayerBarControls(isPlaying, isLoading, onPlayPauseClick, onCloseClick)
+        PlayerBarControls(isCarConnected, isPlaying, isLoading, onPlayPauseClick, onCloseClick)
         if (programProgress != null) ProgramProgress(programProgress)
     }
 }
 
 @Composable
 private fun PlayerBarControls(
+    isCarConnected: Boolean,
     isPlaying: Boolean,
     isLoading: Boolean,
     onPlayPauseClick: () -> Unit,
@@ -202,7 +212,21 @@ private fun PlayerBarControls(
         PlayPauseButton(isPlaying, isLoading, onPlayPauseClick)
         CloseButton(onCloseClick)
         PlayerBarIndicator(isPlaying, isLoading)
+        AnimatedVisibility(visible = isCarConnected, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
+            ControlSlot {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_car),
+                    contentDescription = stringResource(Res.string.player_bar_car_connected),
+                    modifier = Modifier.size(Sizing.medium),
+                )
+            }
+        }
     }
+}
+
+@Composable
+private fun ControlSlot(content: @Composable () -> Unit) {
+    Box(modifier = Modifier.size(Sizing.iconButton), contentAlignment = Alignment.Center) { content() }
 }
 
 @Composable
@@ -282,13 +306,9 @@ private fun CloseButton(onClick: () -> Unit) {
 
 @Composable
 private fun PlayerBarIndicator(isPlaying: Boolean, isLoading: Boolean) {
-    PlayingIndicator(
-        modifier = Modifier
-            .padding(all = Spacing.small)
-            .size(Sizing.xSmall),
-        isPlaying = isPlaying && !isLoading,
-        color = BAR_CONTENT_COLOR,
-    )
+    ControlSlot {
+        PlayingIndicator(isPlaying = isPlaying && !isLoading, color = BAR_CONTENT_COLOR)
+    }
 }
 
 @LightDarkPreview
@@ -342,6 +362,22 @@ fun PlayerBarLoadingPreview() {
 fun PlayerBarWithoutDescriptionPreview() {
     RadioTheme {
         PlayerBar(title = "ICI RCFM", isPlaying = true, onPlayPauseClick = {}, onCloseClick = {}, onClick = {})
+    }
+}
+
+@LightDarkPreview
+@Composable
+fun PlayerBarCarConnectedPreview() {
+    RadioTheme {
+        PlayerBar(
+            title = "France Inter",
+            program = "La Grande Table culture",
+            isPlaying = true,
+            isCarConnected = true,
+            onPlayPauseClick = {},
+            onCloseClick = {},
+            onClick = {},
+        )
     }
 }
 

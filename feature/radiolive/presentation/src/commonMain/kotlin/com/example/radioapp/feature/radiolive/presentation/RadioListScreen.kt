@@ -76,7 +76,7 @@ internal fun RadioListContent(
         Text(
             text = stringResource(Res.string.radio_list_title),
             style = Typographies.headline,
-            modifier = Modifier.padding(start = Spacing.medium, top = Spacing.medium, end = Spacing.medium),
+            modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.large),
         )
         // Le loader ne remplace que la liste vide : au retour sur l'écran, une liste déjà chargée reste affichée pendant le rechargement.
         if (uiState.isLoading && uiState.radios.isEmpty()) {

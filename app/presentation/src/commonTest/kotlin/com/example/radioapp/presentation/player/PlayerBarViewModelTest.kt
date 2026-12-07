@@ -5,9 +5,12 @@ import com.example.radioapp.core.player.PlayableMedia
 import com.example.radioapp.core.player.PlaybackState
 import com.example.radioapp.core.player.Program
 import com.example.radioapp.core.player.ProgramSource
+import com.example.radioapp.domain.repository.CarConnectionRepository
+import com.example.radioapp.domain.usecase.ObserveCarConnectionUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -67,7 +70,7 @@ class PlayerBarViewModelTest {
 
     @Test
     fun `no bar while nothing is loaded`() = runTest(dispatcher) {
-        val viewModel = PlayerBarViewModel(FakeAudioPlayer())
+        val viewModel = PlayerBarViewModel(FakeAudioPlayer(), notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
         assertNull(viewModel.uiState.value)
@@ -77,7 +80,7 @@ class PlayerBarViewModelTest {
     @Test
     fun `exposes the title and playing state of the loaded media`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
         player.play(franceInter)
@@ -95,7 +98,7 @@ class PlayerBarViewModelTest {
     fun `click pauses when playing`() = runTest(dispatcher) {
         val player = FakeAudioPlayer().apply { play(franceInter) }
 
-        PlayerBarViewModel(player).onPlayPauseClick()
+        PlayerBarViewModel(player, notInCar()).onPlayPauseClick()
 
         assertEquals(1, player.pauseCount)
         assertEquals(0, player.resumeCount)
@@ -105,7 +108,7 @@ class PlayerBarViewModelTest {
     fun `click resumes when paused`() = runTest(dispatcher) {
         val player = FakeAudioPlayer().apply { emit(PlaybackState(franceInter, isPlaying = false)) }
 
-        PlayerBarViewModel(player).onPlayPauseClick()
+        PlayerBarViewModel(player, notInCar()).onPlayPauseClick()
 
         assertEquals(0, player.pauseCount)
         assertEquals(1, player.resumeCount)
@@ -114,7 +117,7 @@ class PlayerBarViewModelTest {
     @Test
     fun `close stops the player and hides the bar`() = runTest(dispatcher) {
         val player = FakeAudioPlayer().apply { play(franceInter) }
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
         viewModel.onCloseClick()
@@ -127,7 +130,7 @@ class PlayerBarViewModelTest {
     @Test
     fun `shows the loader while the player is buffering`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
         player.emit(PlaybackState(franceInter, isPlaying = true, isBuffering = true))
@@ -144,7 +147,7 @@ class PlayerBarViewModelTest {
     @Test
     fun `bar click expands then collapses the bar`() = runTest(dispatcher) {
         val player = FakeAudioPlayer().apply { play(franceInter) }
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
         assertEquals(false, viewModel.uiState.value?.isExpanded)
 
@@ -159,7 +162,7 @@ class PlayerBarViewModelTest {
     @Test
     fun `the next media starts collapsed after the player was closed while expanded`() = runTest(dispatcher) {
         val player = FakeAudioPlayer().apply { play(franceInter) }
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
         viewModel.onBarClick()
 
@@ -185,6 +188,13 @@ class PlayerBarViewModelTest {
         }
     }
 
+    private class FakeCarConnectionRepository(connected: Boolean = false) : CarConnectionRepository {
+        val connected = MutableStateFlow(connected)
+        override val isConnected: Flow<Boolean> = this.connected
+    }
+
+    private fun notInCar() = ObserveCarConnectionUseCase(FakeCarConnectionRepository(connected = false))
+
     private val laGrandeTable = Program("La Grande Table", endsInMillis = 120_000)
 
     private fun franceInterWith(source: ProgramSource?) = franceInter.copy(programSource = source)
@@ -192,7 +202,7 @@ class PlayerBarViewModelTest {
     @Test
     fun `shows the program of the media once it is known`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
         player.play(franceInterWith(FakeProgramSource(laGrandeTable)))
@@ -205,7 +215,7 @@ class PlayerBarViewModelTest {
     fun `has no program until the source answers`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
         val answer = CompletableDeferred<Result<Program?>>()
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
         player.play(franceInterWith { answer.await() })
@@ -223,7 +233,7 @@ class PlayerBarViewModelTest {
             Program("La Grande Table", endsInMillis = 120_000),
             Program("Le Masque et la Plume", endsInMillis = 3_600_000),
         )
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
         player.play(franceInterWith(source))
 
@@ -246,7 +256,7 @@ class PlayerBarViewModelTest {
             IllegalStateException("offline"),
             Program("Le Masque et la Plume", endsInMillis = 3_600_000),
         )
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
         player.play(franceInterWith(source))
 
@@ -266,7 +276,7 @@ class PlayerBarViewModelTest {
     fun `a media without program keeps no program`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
         val source = FakeProgramSource(null)
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
         player.play(franceInterWith(source))
@@ -279,7 +289,7 @@ class PlayerBarViewModelTest {
     @Test
     fun `a media without source has no program and nothing is requested`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
         player.play(franceInter)
@@ -300,7 +310,7 @@ class PlayerBarViewModelTest {
             subtitle = null,
             programSource = FakeProgramSource(Program("Épisode 12")),
         )
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
         player.play(franceInterWith(FakeProgramSource(laGrandeTable)))
@@ -315,7 +325,7 @@ class PlayerBarViewModelTest {
     fun `the program of the previous radio is never shown for the next one`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
         val fip = PlayableMedia(id = "FIP", url = "", title = "FIP", subtitle = null, programSource = FakeProgramSource(null))
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
         player.play(franceInterWith(FakeProgramSource(laGrandeTable)))
@@ -329,7 +339,7 @@ class PlayerBarViewModelTest {
     @Test
     fun `the program is cleared when the player stops`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
         val media = franceInterWith(FakeProgramSource(laGrandeTable))
         player.play(media)
@@ -347,7 +357,7 @@ class PlayerBarViewModelTest {
     @Test
     fun `shows how far the program has gone`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
         player.play(franceInterWith(FakeProgramSource(halfWay)))
@@ -359,7 +369,7 @@ class PlayerBarViewModelTest {
     @Test
     fun `the progress advances with time`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
         player.play(franceInterWith(FakeProgramSource(halfWay)))
 
@@ -377,7 +387,7 @@ class PlayerBarViewModelTest {
             Program("La Grande Table", elapsedMillis = 600_000, endsInMillis = 60_000),
             Program("Le Masque et la Plume", elapsedMillis = 0, endsInMillis = 3_600_000),
         )
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
         player.play(franceInterWith(source))
         assertEquals(0.909f, viewModel.uiState.value?.programProgress)
@@ -394,7 +404,7 @@ class PlayerBarViewModelTest {
     fun `the progress never goes past the end`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
         val source = FakeProgramSource(Program("La Grande Table", elapsedMillis = 590_000, endsInMillis = 10_000), IllegalStateException("offline"))
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
         player.play(franceInterWith(source))
 
@@ -409,7 +419,7 @@ class PlayerBarViewModelTest {
     fun `keeps the progress going after a failed refresh`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
         val source = FakeProgramSource(halfWay, IllegalStateException("offline"))
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
         player.play(franceInterWith(source))
 
@@ -424,7 +434,7 @@ class PlayerBarViewModelTest {
     @Test
     fun `has no progress when the duration is unknown`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
         player.play(franceInterWith(FakeProgramSource(Program("La Grande Table", endsInMillis = 120_000))))
@@ -438,7 +448,7 @@ class PlayerBarViewModelTest {
     fun `has no progress without a program and clears it with the media`() = runTest(dispatcher) {
         val player = FakeAudioPlayer()
         val fip = PlayableMedia(id = "FIP", url = "", title = "FIP", subtitle = null, programSource = FakeProgramSource(null))
-        val viewModel = PlayerBarViewModel(player)
+        val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
         player.play(franceInterWith(FakeProgramSource(halfWay)))
@@ -448,6 +458,47 @@ class PlayerBarViewModelTest {
         assertNull(viewModel.uiState.value?.programProgress)
 
         player.stop()
+        assertNull(viewModel.uiState.value)
+        job.cancel()
+    }
+
+    @Test
+    fun `the car icon follows the connection to a car`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val car = FakeCarConnectionRepository(connected = false)
+        val viewModel = PlayerBarViewModel(player, ObserveCarConnectionUseCase(car))
+        val job = launch { viewModel.uiState.collect {} }
+        player.play(franceInter)
+        assertEquals(false, viewModel.uiState.value?.isCarConnected)
+
+        car.connected.value = true
+        assertEquals(true, viewModel.uiState.value?.isCarConnected)
+
+        car.connected.value = false
+        assertEquals(false, viewModel.uiState.value?.isCarConnected)
+        job.cancel()
+    }
+
+    @Test
+    fun `a car already connected when the player starts is shown at once`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val viewModel = PlayerBarViewModel(player, ObserveCarConnectionUseCase(FakeCarConnectionRepository(connected = true)))
+        val job = launch { viewModel.uiState.collect {} }
+
+        player.play(franceInter)
+
+        assertEquals(true, viewModel.uiState.value?.isCarConnected)
+        job.cancel()
+    }
+
+    @Test
+    fun `connecting a car does not show the bar by itself`() = runTest(dispatcher) {
+        val car = FakeCarConnectionRepository(connected = false)
+        val viewModel = PlayerBarViewModel(FakeAudioPlayer(), ObserveCarConnectionUseCase(car))
+        val job = launch { viewModel.uiState.collect {} }
+
+        car.connected.value = true
+
         assertNull(viewModel.uiState.value)
         job.cancel()
     }

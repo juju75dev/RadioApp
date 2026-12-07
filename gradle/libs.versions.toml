@@ -6,6 +6,7 @@ android-minSdk = "24"
 android-targetSdk = "37"
 androidx-activity = "1.13.0"
 androidx-compose-ui = "1.13.0"
+androidx-car-app = "1.7.0"
 androidx-core-splashscreen = "1.2.0"
 androidx-lifecycle = "2.11.0"
 androidx-testRunner = "1.7.0"
@@ -41,6 +42,7 @@ compose-uiTestJunit4 = { module = "org.jetbrains.compose.ui:ui-test-junit4", ver
 # Déclare ComponentActivity dans le manifeste : requis par createComposeRule() sous Robolectric.
 compose-uiTestManifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "androidx-compose-ui" }
 androidx-testRunner = { module = "androidx.test:runner", version.ref = "androidx-testRunner" }
+androidx-car-app = { module = "androidx.car.app:app", version.ref = "androidx-car-app" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidx-core-splashscreen" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 compose-uiTooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "composeMultiplatform" }

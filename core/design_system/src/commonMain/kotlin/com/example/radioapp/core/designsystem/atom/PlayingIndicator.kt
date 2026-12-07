@@ -69,7 +69,7 @@ private fun Bars(color: Color, modifier: Modifier, fractionOf: (index: Int) -> F
             val barHeight = size.height * fractionOf(index)
             drawRect(
                 color = color,
-                topLeft = Offset(x = index * step, y = size.height - barHeight),
+                topLeft = Offset(x = index * step, y = (size.height - barHeight) / 2),
                 size = Size(barWidth, barHeight),
             )
         }

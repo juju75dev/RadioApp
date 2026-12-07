@@ -340,6 +340,15 @@ service et le contenu sont ceux d'Android Auto.
    sans travail de plus.
 4. Tester avec le simulateur CarPlay (iOS Simulator → I/O → External Displays → CarPlay), qui n'exige pas le profil Apple.
 
+**Icône de voiture dans la barre de lecture.** Quand le téléphone est branché à Android Auto, la `PlayerBar` affiche une petite icône de voiture
+tout à droite de la ligne de boutons et d'icônes, après l'égaliseur (mini et étendue), qui apparaît en grossissant et disparaît dès le débranchement. La détection suit le schéma de l'app :
+`CarConnectionRepository.isConnected` (`app:domain`) est exposé par `ObserveCarConnectionUseCase` à `PlayerBarViewModel`
+(`PlayerBarUiState.isCarConnected`). `app:data` fournit l'implémentation par plateforme avec `CarConnectionModule` (`expect`/`actual`, comme `CorePlayerModule`) :
+sur Android, `CarConnection` de `androidx.car.app` (la bibliothèque déclare le `<queries>` du fournisseur Android Auto, vérifié dans le manifeste
+fusionné) ; « connecté » = projection sur une voiture (`CONNECTION_TYPE_PROJECTION`) ; sur une voiture Android Automotive, l'app tourne dans la voiture :
+ce n'est pas un téléphone branché, donc pas d'icône. Sur iOS, il n'y a pas encore de détection de CarPlay : le repository renvoie toujours « non connecté ».
+Seule la logique est testée (use case, ViewModel) ; la détection elle-même demande un téléphone et une unité Android Auto (ou le Desktop Head Unit).
+
 ### Design system
 
 `core:design_system` expose `RadioTheme` et ré-exporte Material 3 (`api`), pour que les features
@@ -350,7 +359,7 @@ Il est organisé en packages (`com.example.radioapp.core.designsystem`) :
 
 - `atom/` : composants de base réutilisables, par exemple `DSButton` (le bouton de base : texte sur fond de la couleur
   de la marque, texte foncé `Colors.onBrand`), `Cover` (visuel rond : une ressource drawable rognée dans un disque), `DSProgressBar` (la barre de progression de base : fin trait de la couleur de la marque, extrémités arrondies,
-  valeur lissée ; `color` et `trackColor` modifiables), `PlayingIndicator` (l'égaliseur animé) et `DSCard` (carte cliquable avec effet ripple, un titre et une
+  valeur lissée ; `color` et `trackColor` modifiables), `PlayingIndicator` (l'égaliseur animé : des barres centrées verticalement qui s'allongent et se raccourcissent, donc alignées avec les autres icônes) et `DSCard` (carte cliquable avec effet ripple, un titre et une
   description facultative en plus petit) ;
 - `molecule/` : composants qui assemblent des atoms, par exemple `PlayerBar` (titre, programme, boutons, égaliseur `PlayingIndicator` et
   avancement `DSProgressBar`), sur un fond uni de la couleur de la marque avec tout son contenu en blanc (textes, icônes, loader, égaliseur,
