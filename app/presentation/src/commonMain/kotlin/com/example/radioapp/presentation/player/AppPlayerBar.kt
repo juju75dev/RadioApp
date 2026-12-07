@@ -15,7 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.radioapp.core.designsystem.atom.PlayerBar
+import com.example.radioapp.core.designsystem.molecule.PlayerBar
 import org.koin.compose.viewmodel.koinViewModel
 
 private val PopOrigin = TransformOrigin(pivotFractionX = 0.5f, pivotFractionY = 1f)

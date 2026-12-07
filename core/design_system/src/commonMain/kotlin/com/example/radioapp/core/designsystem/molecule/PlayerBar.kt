@@ -1,11 +1,7 @@
-package com.example.radioapp.core.designsystem.atom
+package com.example.radioapp.core.designsystem.molecule
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,8 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +31,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import com.example.radioapp.core.designsystem.RadioTheme
+import com.example.radioapp.core.designsystem.atom.DSProgressBar
+import com.example.radioapp.core.designsystem.atom.PlayingIndicator
 import com.example.radioapp.core.designsystem.generated.resources.Res
 import com.example.radioapp.core.designsystem.generated.resources.ic_close
 import com.example.radioapp.core.designsystem.generated.resources.ic_pause
@@ -61,6 +56,10 @@ import com.example.radioapp.core.designsystem.token.dimensions.Stroke
 import com.example.radioapp.core.designsystem.token.typography.Typographies
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+
+private val BAR_CONTENT_COLOR = Color.White
+private val BAR_SECONDARY_COLOR = BAR_CONTENT_COLOR.copy(alpha = 0.8f)
+private val BAR_TRACK_COLOR = BAR_CONTENT_COLOR.copy(alpha = 0.3f)
 
 private const val SHADOW_ALPHA = 0.4f
 
@@ -99,8 +98,8 @@ fun PlayerBar(
             .padding(all = Spacing.medium)
             .dropShadow(shape, shadow),
         shape = shape,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(Stroke.small, Colors.brand),
+        color = Colors.brand,
+        contentColor = BAR_CONTENT_COLOR,
     ) {
         Box(Modifier.animateContentSize().clickable(onClickLabel = clickLabel, onClick = onClick)) {
             if (isExpanded) {
@@ -111,28 +110,16 @@ fun PlayerBar(
     }
 }
 
-private const val PROGRESS_ANIMATION_MILLIS = 1_000
-
 @Composable
-private fun ProgramProgressBar(progress: Float, modifier: Modifier = Modifier) {
-    val animatedProgress by animateFloatAsState(progress, animationSpec = tween(PROGRESS_ANIMATION_MILLIS, easing = LinearEasing))
-    val description = stringResource(Res.string.player_bar_program_progress)
-    LinearProgressIndicator(
-        progress = { animatedProgress },
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics { contentDescription = description },
-        color = Colors.brand,
-        trackColor = MaterialTheme.colorScheme.surfaceVariant,
-        strokeCap = StrokeCap.Round,
-        gapSize = Spacing.none,
-        drawStopIndicator = {},
+private fun ProgramProgress(progress: Float, modifier: Modifier = Modifier) {
+    DSProgressBar(
+        progress = progress,
+        modifier = modifier,
+        contentDescription = stringResource(Res.string.player_bar_program_progress),
+        color = BAR_CONTENT_COLOR,
+        trackColor = BAR_TRACK_COLOR,
     )
 }
-
-@Composable
-private fun playerBarBackground(): Color =
-    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.White else Color.Black
 
 @Composable
 private fun MiniContent(
@@ -156,7 +143,7 @@ private fun MiniContent(
             PlayerBarTexts(title, description = program, program = null, expanded = false, modifier = Modifier.weight(1f))
             PlayerBarControls(isPlaying, isLoading, onPlayPauseClick, onCloseClick)
         }
-        if (programProgress != null) ProgramProgressBar(programProgress)
+        if (programProgress != null) ProgramProgress(programProgress)
     }
 }
 
@@ -180,7 +167,7 @@ private fun ExpandedContent(
     ) {
         PlayerBarTexts(title, description, program, expanded = true, modifier = Modifier.fillMaxWidth())
         PlayerBarControls(isPlaying, isLoading, onPlayPauseClick, onCloseClick)
-        if (programProgress != null) ProgramProgressBar(programProgress)
+        if (programProgress != null) ProgramProgress(programProgress)
     }
 }
 
@@ -229,7 +216,7 @@ private fun PlayerBarTexts(
                 text = description,
                 textAlign = textAlign,
                 style = if (expanded) Typographies.description else MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = BAR_SECONDARY_COLOR,
                 maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -257,7 +244,7 @@ private fun PlayPauseButton(isPlaying: Boolean, isLoading: Boolean, onClick: () 
                     .size(Sizing.medium)
                     .semantics { contentDescription = loadingDescription },
                 strokeWidth = Stroke.medium,
-                color = Colors.brand,
+                color = BAR_CONTENT_COLOR,
             )
         } else {
             Icon(
@@ -287,7 +274,7 @@ private fun PlayerBarIndicator(isPlaying: Boolean, isLoading: Boolean) {
             .padding(all = Spacing.small)
             .size(Sizing.xSmall),
         isPlaying = isPlaying && !isLoading,
-        color = Colors.brand,
+        color = BAR_CONTENT_COLOR,
     )
 }
 

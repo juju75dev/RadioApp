@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.radioapp.core.player.AudioPlayer
 import com.example.radioapp.core.player.PlayableMedia
 import com.example.radioapp.core.player.Program
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +42,7 @@ class PlayerBarViewModel(
 
     private val isExpanded = MutableStateFlow(false)
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private val program: Flow<MediaProgram?> = audioPlayer.state
         .map { it.media }
         .distinctUntilChangedBy { it?.id }

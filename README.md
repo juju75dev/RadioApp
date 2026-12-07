@@ -173,7 +173,7 @@ même fichier que l'écran, voir `RadioListScreen.kt`) et tournent sur la JVM, s
 testé. Chaque preview utilise `@LightDarkPreview` (`core:design_system`, package `preview`) à la place de
 `@Preview` : elle produit une variante claire et une sombre (avec le fond du thème, que `RadioTheme` ne peint pas),
 soit deux screenshots par fonction. Chaque image est nommée d'après sa fonction preview et la variante
-(`RadioListScreenPreview_Light.png`, `RadioCardPreview_Dark.png`) grâce à `core:screenshot_testing` : deux previews
+(`RadioListScreenPreview_Light.png`, `DSCardPreview_Dark.png`) grâce à `core:screenshot_testing` : deux previews
 de même nom dans un module se partageraient donc la même image. Un écran complet se prévisualise dans un `Surface`
 (comme dans `App`), sinon le texte garde la couleur noire par défaut en mode sombre.
 L'outil officiel de Google (AGP test suites) n'est pas supporté par `com.android.kotlin.multiplatform.library`.
@@ -214,7 +214,7 @@ Les `ViewModel` sont rattachés à chaque entrée de la pile (`rememberViewModel
 (`material3-window-size-class`, calculée depuis `LocalWindowInfo` avec `WindowSizeClass.calculateFromSize` car
 `calculateWindowSizeClass()` n'existe pas en code commun sur Android) est « large » dès Medium (≥ 600dp : tablettes,
 pliables ouverts, paysage large). `RadioListContent` affiche alors une **grille défilante à deux colonnes** à la place
-de la liste simple (`RadioListScreenGridPreview`). Toutes les cartes (`RadioCard`) ont la même hauteur : titre sur
+de la liste simple (`RadioListScreenGridPreview`). Toutes les cartes (`DSCard`) ont la même hauteur : titre sur
 une ligne, deux lignes réservées à la description.
 
 La barre de lecture ne s'adapte pas : c'est la même que sur téléphone en portrait (réduite, flottante en bas, qui
@@ -222,7 +222,7 @@ se déplie au clic), quelle que soit la taille de l'écran.
 
 ### Lecture audio : moteur partagé `core:player`
 
-Toucher une `RadioCard` joue le flux de la radio (`Radio.liveStream`). L'application a **un seul moteur de lecture**,
+Toucher une `DSCard` joue le flux de la radio (`Radio.liveStream`). L'application a **un seul moteur de lecture**,
 partagé par toutes les features, dans le module `core:player` :
 
 - `AudioPlayer` (`play(PlayableMedia)`, `stop()`) : une nouvelle lecture remplace la précédente, une seule source joue à
@@ -269,7 +269,7 @@ la largeur (`PlayerBarTabletPreview`, `@LightDarkTabletPreview`).
 (sans horloge : les tests utilisent le temps virtuel) et en déduit `PlayerBarUiState.programProgress`
 (`(écoulé + âge) / (écoulé + restant)`, entre 0 et 1, au millième) ; le rechargement du programme la corrige, un échec de rechargement
 laisse le programme avancer sans la faire reculer, et sans durée connue il n'y a pas de barre. `PlayerBar` (paramètre `programProgress`)
-la trace en un fin trait de la couleur de la marque (extrémités arrondies) sous les boutons : en barre réduite avec le même espace
+la trace avec `DSProgressBar` (atom du design system : fin trait de la couleur de la marque, extrémités arrondies) sous les boutons : en barre réduite avec le même espace
 (8 dp) entre les boutons et le trait qu'entre le trait et le bas ; en card étendue juste sous les boutons. Elle lisse chaque nouvelle
 valeur sur une seconde pour que le trait avance sans à-coups. Les boutons (lecture/pause, fermer) sont compacts (`Sizing.iconButton`, 36 dp),
 rapprochés (4 dp) et, en barre réduite, centrés verticalement avec le groupe de texte (titre et programme). La card étendue est entièrement centrée
@@ -342,15 +342,21 @@ la dépendance.
 Il est organisé en packages (`com.example.radioapp.core.designsystem`) :
 
 - `atom/` : composants de base réutilisables, par exemple `DSButton` (le bouton de base : texte sur fond de la couleur
-  de la marque, texte foncé `Colors.onBrand`) et `RadioCard` (carte cliquable avec effet ripple, un titre et une
+  de la marque, texte foncé `Colors.onBrand`), `DSProgressBar` (la barre de progression de base : fin trait de la couleur de la marque, extrémités arrondies,
+  valeur lissée ; `color` et `trackColor` modifiables), `PlayingIndicator` (l'égaliseur animé) et `DSCard` (carte cliquable avec effet ripple, un titre et une
   description facultative en plus petit) ;
+- `molecule/` : composants qui assemblent des atoms, par exemple `PlayerBar` (titre, programme, boutons, égaliseur `PlayingIndicator` et
+  avancement `DSProgressBar`), sur un fond uni de la couleur de la marque avec tout son contenu en blanc (textes, icônes, loader, égaliseur,
+  trait d'avancement sur une piste blanche translucide), dans les deux thèmes ;
 - `token/` : les valeurs de design, pour ne pas écrire de valeurs en dur dans les composants ni dans les écrans.
   `token/dimensions/` regroupe les échelles partagées par tous les composants (`Spacing`, `Radius`, `Elevation`, `Sizing`, `Stroke`) ;
-  `token/colors/` les couleurs de la marque (`Colors`) ; `token/typography/` les styles de texte (`Typographies` : `title` = grand titre
-  Material en gras, `description`, `normal`), lus dans `MaterialTheme.typography` ; la card étendue de `PlayerBar` les utilise (titre de la radio,
-  description, titre du programme). Pas de fichier de tokens par composant.
+  `token/colors/` les couleurs de la marque (`Colors`) et celles qui suivent le thème (`ThemeColors` : fond des cartes, blanc en clair ; fond d'écran) avec
+  `Modifier.screenBackground()`, un très léger dégradé radial blanc → vert pâle vers le centre (appliqué par `App` sous un `Surface` transparent, donc
+  aussi sous les barres système) ; `token/typography/` les styles de texte (`Typographies` : `headline` = titre d'écran
+  en gras, au-dessus de `title` = grand titre Material en gras, `description`, `normal`), lus dans `MaterialTheme.typography` ; la card étendue de `PlayerBar` en utilise trois (titre de la radio,
+  description, titre du programme) et `RadioListScreen` le titre d'écran. Pas de fichier de tokens par composant.
 
-`RadioListScreen` affiche les radios dans une `LazyColumn` de `RadioCard`, espacées avec `Spacing`. Le sous-titre
+`RadioListScreen` affiche les radios dans une `LazyColumn` de `DSCard`, espacées avec `Spacing`. Le sous-titre
 d'une carte est la `baseline` de la radio quand elle existe.
 
 ## Ajouter une feature

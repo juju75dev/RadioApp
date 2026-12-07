@@ -21,14 +21,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.radioapp.core.designsystem.RadioTheme
 import com.example.radioapp.core.designsystem.adaptive.rememberIsLargeScreen
 import com.example.radioapp.core.designsystem.atom.DSButton
-import com.example.radioapp.core.designsystem.atom.RadioCard
+import com.example.radioapp.core.designsystem.atom.DSCard
 import com.example.radioapp.core.designsystem.preview.LightDarkPreview
+import com.example.radioapp.core.designsystem.token.colors.screenBackground
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
+import com.example.radioapp.core.designsystem.token.typography.Typographies
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.presentation.generated.resources.Res
 import com.example.radioapp.feature.radiolive.presentation.generated.resources.radio_list_error
@@ -71,7 +74,7 @@ internal fun RadioListContent(
     Column(modifier = modifier.fillMaxSize()) {
         Text(
             text = stringResource(Res.string.radio_list_title),
-            style = MaterialTheme.typography.headlineSmall,
+            style = Typographies.headline,
             modifier = Modifier.padding(start = Spacing.medium, top = Spacing.medium, end = Spacing.medium),
         )
         // Le loader ne remplace que la liste vide : au retour sur l'écran, une liste déjà chargée reste affichée pendant le rechargement.
@@ -129,7 +132,7 @@ private fun RadioListError(onRetryClick: () -> Unit, modifier: Modifier = Modifi
 
 @Composable
 private fun RadioItem(radio: Radio, onRadioClick: (Radio) -> Unit) {
-    RadioCard(
+    DSCard(
         title = radio.title,
         description = radio.baseline,
         onClick = { onRadioClick(radio) },
@@ -140,7 +143,7 @@ private fun RadioItem(radio: Radio, onRadioClick: (Radio) -> Unit) {
 @Composable
 fun RadioListScreenPreview() {
     RadioTheme {
-        Surface(Modifier.fillMaxSize()) {
+        PreviewScreen {
             RadioListContent(
                 uiState = RadioListUiState(
                     radios = persistentListOf(
@@ -161,7 +164,7 @@ fun RadioListScreenPreview() {
 @Composable
 fun RadioListScreenLoadingPreview() {
     RadioTheme {
-        Surface(Modifier.fillMaxSize()) {
+        PreviewScreen {
             RadioListContent(
                 uiState = RadioListUiState(isLoading = true),
                 onRadioClick = {},
@@ -175,7 +178,7 @@ fun RadioListScreenLoadingPreview() {
 @Composable
 fun RadioListScreenErrorPreview() {
     RadioTheme {
-        Surface(Modifier.fillMaxSize()) {
+        PreviewScreen {
             RadioListContent(
                 uiState = RadioListUiState(hasError = true),
                 onRadioClick = {},
@@ -189,7 +192,7 @@ fun RadioListScreenErrorPreview() {
 @Composable
 fun RadioListScreenGridPreview() {
     RadioTheme {
-        Surface(Modifier.fillMaxSize()) {
+        PreviewScreen {
             RadioListContent(
                 uiState = RadioListUiState(
                     radios = persistentListOf(
@@ -209,6 +212,16 @@ fun RadioListScreenGridPreview() {
             )
         }
     }
+}
+
+@Composable
+private fun PreviewScreen(content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.screenBackground(),
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        content = content,
+    )
 }
 
 private fun previewRadio(title: String, baseline: String?) = Radio(

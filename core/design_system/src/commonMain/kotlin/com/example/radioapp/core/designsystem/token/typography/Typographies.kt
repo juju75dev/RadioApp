@@ -6,6 +6,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 
 object Typographies {
+    val headline: TextStyle
+        @Composable get() = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
 
     val title: TextStyle
         @Composable get() = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
