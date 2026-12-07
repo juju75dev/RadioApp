@@ -5,4 +5,6 @@
     <string name="player_bar_loading">Loading</string>
     <string name="player_bar_expand">Expand player</string>
     <string name="player_bar_collapse">Collapse player</string>
+    <string name="player_bar_on_air">On air: %1$s</string>
+    <string name="player_bar_program_progress">Program progress</string>
 </resources>

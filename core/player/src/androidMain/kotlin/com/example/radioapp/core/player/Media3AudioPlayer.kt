@@ -21,6 +21,9 @@ internal class Media3AudioPlayer(
     private val _state = MutableStateFlow(PlaybackState())
     override val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
+    @Volatile
+    private var playedSource: Pair<String, ProgramSource>? = null
+
     private val controllerFuture: ListenableFuture<MediaController> = MediaController.Builder(
         context,
         SessionToken(context, ComponentName(context, PlaybackService::class.java)),
@@ -35,6 +38,7 @@ internal class Media3AudioPlayer(
     }
 
     override fun play(media: PlayableMedia) {
+        playedSource = media.programSource?.let { media.id to it }
         withController { controller ->
             controller.setMediaItem(media.toMediaItem())
             controller.prepare()
@@ -47,6 +51,7 @@ internal class Media3AudioPlayer(
     override fun resume() = withController { it.play() }
 
     override fun stop() {
+        playedSource = null
         withController { controller ->
             controller.stop()
             controller.clearMediaItems()
@@ -60,11 +65,16 @@ internal class Media3AudioPlayer(
     private fun publishState(controller: MediaController) {
         val isRecovering = controller.playerError?.isRecoverable() == true
         _state.value = PlaybackState(
-            media = controller.currentMediaItem?.toPlayableMedia(),
+            media = controller.currentMediaItem?.toPlayableMedia()?.withProgramSource(),
             isPlaying = controller.playWhenReady,
             isBuffering = controller.playWhenReady &&
                 (controller.playbackState == Player.STATE_BUFFERING || isRecovering),
         )
+    }
+
+    private fun PlayableMedia.withProgramSource(): PlayableMedia {
+        val source = playedSource?.takeIf { (id, _) -> id == this.id }?.second ?: return this
+        return copy(programSource = source)
     }
 
     private inner class StateListener(private val controller: MediaController) : Player.Listener {

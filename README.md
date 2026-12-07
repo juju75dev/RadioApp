@@ -144,6 +144,15 @@ un `Result<List<Radio>>`. Le `HttpClient` est déclaré dans `RadioLiveDataModul
 demandent pas `baseline` (absent du type GraphQL des radios locales, à vérifier avec le schéma) : leur
 `Radio.baseline` est `null`.
 
+**Programme en cours.** L'API expose aussi `live(station: StationsEnum!)` (`Live { show, program, song }`) ; `station` est
+l'`id` de la `Radio` (valeur de l'enum : `FRANCEINTER`, `FIP`, `FRANCEBLEU_ALSACE`…, radios locales comprises). `RadioFranceApi.getRadioLiveShow`
+envoie `RADIO_LIVE_QUERY` (variable `$station`) et lit `show { start end … on DiffusionStep { diffusion { title show { title } } } }` (`start`/`end` :
+secondes Unix). Le programme affiché est le nom de l'émission (`diffusion.show.title`, à défaut `diffusion.title`) ; il est absent pour FIP
+(seulement un `song`) et pour certaines radios locales (`diffusion: null`). Côté domaine, `ProgramRepository.currentProgram(radioId)` renvoie un
+`Result<RadioProgram?>` (`RadioProgram` : titre et temps restant) ; `ProgramRepositoryImpl` (`data`) l'implémente avec `getRadioLiveShow` : une erreur GraphQL
+(identifiant inconnu) donne « pas de programme », une erreur réseau un échec. `GetCurrentProgramUseCase` l'expose. L'API est limitée à 1000 requêtes par jour et par
+clé : le programme n'est rechargé qu'à sa fin, pas à intervalle fixe.
+
 **Token de l'API.** Il n'est jamais dans le code ni dans Git. Ajouter dans `local.properties` (non versionné) :
 
 ```properties
@@ -244,6 +253,35 @@ lecture/pause et ses barres restent figées, jusqu'au retour du flux. La lecture
   les 3 s tant qu'on veut jouer (`wantsToPlay`, faux après une pause de l'utilisateur). Limite : app en arrière-plan sans
   son, iOS peut suspendre l'app et donc les tentatives jusqu'au retour au premier plan.
 
+**Programme en cours dans la barre de lecture.** C'est la feature qui lance la lecture qui fournit le programme de son média, sous la
+forme d'un callback qui accompagne le média : `PlayableMedia.programSource` (`ProgramSource`, `core:player`), un `suspend` qui rend
+`Result<Program?>` (`success(null)` = pas de programme). `PlayerBarViewModel` (`app:presentation`) ne dépend d'aucune feature : à chaque
+changement de média, il appelle la source du média chargé (sans source, pas de programme et aucun appel), puis recharge à la fin du
+programme (30 s – 10 min), toutes les 5 min s'il n'y en a pas, 60 s après un échec (le dernier programme connu est gardé). L'état
+`PlayerBarUiState.program` repart de `null` à chaque changement de radio et n'est collecté que tant que l'UI observe (pas de requête en
+arrière-plan). `PlayerBar` (paramètre `program`) l'affiche, quand elle est réduite, comme seule ligne sous le titre : la description de la radio n'est
+jamais montrée en mode réduit (sans programme, il n'y a que le titre). La card étendue montre la description puis une ligne « À l'antenne : … ».
+La barre s'étire jusqu'à `Sizing.maxContentWidth` (600 dp) puis cesse de grandir : sur tablette elle reste centrée au lieu de prendre toute
+la largeur (`PlayerBarTabletPreview`, `@LightDarkTabletPreview`).
+
+**Barre d'avancement du programme.** `Program` porte le temps déjà écoulé (`elapsedMillis`, depuis `show.start`) et le temps restant
+(`endsInMillis`, jusqu'à `show.end`), mesurés au moment où la source répond. `PlayerBarViewModel` compte le temps par pas d'une seconde
+(sans horloge : les tests utilisent le temps virtuel) et en déduit `PlayerBarUiState.programProgress`
+(`(écoulé + âge) / (écoulé + restant)`, entre 0 et 1, au millième) ; le rechargement du programme la corrige, un échec de rechargement
+laisse le programme avancer sans la faire reculer, et sans durée connue il n'y a pas de barre. `PlayerBar` (paramètre `programProgress`)
+la trace en un fin trait de la couleur de la marque (extrémités arrondies) sous les boutons : en barre réduite avec le même espace
+(8 dp) entre les boutons et le trait qu'entre le trait et le bas ; en card étendue juste sous les boutons. Elle lisse chaque nouvelle
+valeur sur une seconde pour que le trait avance sans à-coups. Les boutons (lecture/pause, fermer) sont compacts (`Sizing.iconButton`, 36 dp),
+rapprochés (4 dp) et, en barre réduite, centrés verticalement avec le groupe de texte (titre et programme). La card étendue est entièrement centrée
+horizontalement : titre, description, programme, puis la ligne de boutons, puis le trait d'avancement.
+
+Pour la feature radiolive : `RadioListViewModel.onRadioClick` appelle `PlayRadioUseCase(radio, ProgramSource { getCurrentProgramUseCase(radio.id) })`
+(le use case est appelé depuis le ViewModel) ; `RadioPlayer.play(radio, programSource)` (domaine, avec son propre `ProgramSource`) transmet la
+source à `RadioPlayerImpl`, qui la convertit en `ProgramSource` de `core:player` dans le `PlayableMedia`. Une autre feature fait pareil :
+son ViewModel donne une source à son use case de lecture, sans rien changer à la barre. Côté Android, l'état est reconstruit depuis le
+`MediaItem` du service, qui ne transporte pas de lambda : `Media3AudioPlayer` garde la source du dernier `play()` et la rattache au média publié
+tant que c'est le même. **Limite** : un média lancé sans passer par l'app (Android Auto) n'a pas de source, la barre garde alors la description.
+
 Chaque feature garde son propre port et l'adapte au moteur. La feature radiolive déclare `RadioPlayer` dans son domaine
 (utilisé par `PlayRadioUseCase` et `RadioListViewModel.onRadioClick`) ; `feature:radiolive:data` l'implémente avec
 `RadioPlayerImpl`, qui convertit une `Radio` en `PlayableMedia`. Une future feature (podcasts…) fera de même : sa
@@ -308,7 +346,9 @@ Il est organisé en packages (`com.example.radioapp.core.designsystem`) :
   description facultative en plus petit) ;
 - `token/` : les valeurs de design, pour ne pas écrire de valeurs en dur dans les composants ni dans les écrans.
   `token/dimensions/` regroupe les échelles partagées par tous les composants (`Spacing`, `Radius`, `Elevation`, `Sizing`, `Stroke`) ;
-  `token/colors/` les couleurs de la marque (`Colors`). Pas de fichier de tokens par composant.
+  `token/colors/` les couleurs de la marque (`Colors`) ; `token/typography/` les styles de texte (`Typographies` : `title` = grand titre
+  Material en gras, `description`, `normal`), lus dans `MaterialTheme.typography` ; la card étendue de `PlayerBar` les utilise (titre de la radio,
+  description, titre du programme). Pas de fichier de tokens par composant.
 
 `RadioListScreen` affiche les radios dans une `LazyColumn` de `RadioCard`, espacées avec `Spacing`. Le sous-titre
 d'une carte est la `baseline` de la radio quand elle existe.

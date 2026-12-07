@@ -23,3 +23,26 @@ private const val DARK_BACKGROUND = 0xFF141218
     uiMode = UI_MODE_NIGHT_YES or UI_MODE_TYPE_NORMAL,
 )
 annotation class LightDarkPreview
+
+private const val TABLET_WIDTH_DP = 900
+private const val TABLET_HEIGHT_DP = 300
+
+@Retention(AnnotationRetention.BINARY)
+@Target(AnnotationTarget.ANNOTATION_CLASS, AnnotationTarget.FUNCTION)
+@Preview(
+    name = "TabletLight",
+    widthDp = TABLET_WIDTH_DP,
+    heightDp = TABLET_HEIGHT_DP,
+    showBackground = true,
+    backgroundColor = LIGHT_BACKGROUND,
+    uiMode = UI_MODE_NIGHT_NO or UI_MODE_TYPE_NORMAL,
+)
+@Preview(
+    name = "TabletDark",
+    widthDp = TABLET_WIDTH_DP,
+    heightDp = TABLET_HEIGHT_DP,
+    showBackground = true,
+    backgroundColor = DARK_BACKGROUND,
+    uiMode = UI_MODE_NIGHT_YES or UI_MODE_TYPE_NORMAL,
+)
+annotation class LightDarkTabletPreview

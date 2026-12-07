@@ -7,5 +7,7 @@ object Sizing {
     val xSmall = 10.dp
     val small = 20.dp
     val medium = 24.dp
+    val iconButton = 36.dp
     val large = 64.dp
+    val maxContentWidth = 600.dp
 }

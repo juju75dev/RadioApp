@@ -1,26 +1,46 @@
 package com.example.radioapp.feature.radiolive.domain.usecase
 
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
+import com.example.radioapp.feature.radiolive.domain.player.ProgramSource
 import com.example.radioapp.feature.radiolive.domain.player.RadioPlayer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 class PlayRadioUseCaseTest {
 
+    private class FakePlayer : RadioPlayer {
+        val played = mutableListOf<Radio>()
+        val sources = mutableListOf<ProgramSource?>()
+
+        override fun play(radio: Radio, programSource: ProgramSource?) {
+            played += radio
+            sources += programSource
+        }
+
+        override fun stop() = Unit
+    }
+
+    private val radio = Radio(id = "1", title = "Title", baseline = null, liveStream = "https://example.com/stream")
+
     @Test
     fun `plays the radio on the player`() {
-        val played = mutableListOf<Radio>()
-        val player = object : RadioPlayer {
-            override fun play(radio: Radio) {
-                played += radio
-            }
-
-            override fun stop() = Unit
-        }
-        val radio = Radio(id = "1", title = "Title", baseline = null, liveStream = "https://example.com/stream")
+        val player = FakePlayer()
 
         PlayRadioUseCase(player)(radio)
 
-        assertEquals(listOf(radio), played)
+        assertEquals(listOf(radio), player.played)
+        assertNull(player.sources.single())
+    }
+
+    @Test
+    fun `hands the program source to the player`() {
+        val player = FakePlayer()
+        val source = ProgramSource { Result.success(null) }
+
+        PlayRadioUseCase(player)(radio, source)
+
+        assertSame(source, player.sources.single())
     }
 }

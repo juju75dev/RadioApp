@@ -3,12 +3,17 @@ package com.example.radioapp.presentation.player
 import com.example.radioapp.core.player.AudioPlayer
 import com.example.radioapp.core.player.PlayableMedia
 import com.example.radioapp.core.player.PlaybackState
+import com.example.radioapp.core.player.Program
+import com.example.radioapp.core.player.ProgramSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -17,6 +22,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayerBarViewModelTest {
@@ -162,6 +168,287 @@ class PlayerBarViewModelTest {
 
         player.play(franceInter)
         assertEquals(false, viewModel.uiState.value?.isExpanded)
+        job.cancel()
+    }
+
+    private class FakeProgramSource(vararg answers: Any?) : ProgramSource {
+        private val queue = ArrayDeque(answers.toList())
+        var calls = 0
+            private set
+
+        override suspend fun current(): Result<Program?> {
+            calls++
+            return when (val answer = if (queue.size > 1) queue.removeFirst() else queue.first()) {
+                is Throwable -> Result.failure(answer)
+                else -> Result.success(answer as Program?)
+            }
+        }
+    }
+
+    private val laGrandeTable = Program("La Grande Table", endsInMillis = 120_000)
+
+    private fun franceInterWith(source: ProgramSource?) = franceInter.copy(programSource = source)
+
+    @Test
+    fun `shows the program of the media once it is known`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+
+        player.play(franceInterWith(FakeProgramSource(laGrandeTable)))
+
+        assertEquals("La Grande Table", viewModel.uiState.value?.program)
+        job.cancel()
+    }
+
+    @Test
+    fun `has no program until the source answers`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val answer = CompletableDeferred<Result<Program?>>()
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+
+        player.play(franceInterWith { answer.await() })
+        assertNull(viewModel.uiState.value.program)
+
+        answer.complete(Result.success(laGrandeTable))
+        assertEquals("La Grande Table", viewModel.uiState.value?.program)
+        job.cancel()
+    }
+
+    @Test
+    fun `refreshes the program when it ends`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val source = FakeProgramSource(
+            Program("La Grande Table", endsInMillis = 120_000),
+            Program("Le Masque et la Plume", endsInMillis = 3_600_000),
+        )
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+        player.play(franceInterWith(source))
+
+        advanceTimeBy(100_000.milliseconds)
+        runCurrent()
+        assertEquals("La Grande Table", viewModel.uiState.value?.program)
+        assertEquals(1, source.calls)
+
+        advanceTimeBy(30_000.milliseconds)
+        runCurrent()
+        assertEquals("Le Masque et la Plume", viewModel.uiState.value?.program)
+        job.cancel()
+    }
+
+    @Test
+    fun `keeps the known program and retries after a failure`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val source = FakeProgramSource(
+            Program("La Grande Table", endsInMillis = 120_000),
+            IllegalStateException("offline"),
+            Program("Le Masque et la Plume", endsInMillis = 3_600_000),
+        )
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+        player.play(franceInterWith(source))
+
+        advanceTimeBy(130_000.milliseconds)
+        runCurrent()
+        assertEquals(2, source.calls)
+        assertEquals("La Grande Table", viewModel.uiState.value?.program)
+
+        advanceTimeBy(61_000.milliseconds)
+        runCurrent()
+        assertEquals(3, source.calls)
+        assertEquals("Le Masque et la Plume", viewModel.uiState.value?.program)
+        job.cancel()
+    }
+
+    @Test
+    fun `a media without program keeps no program`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val source = FakeProgramSource(null)
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+
+        player.play(franceInterWith(source))
+
+        assertNull(viewModel.uiState.value?.program)
+        assertEquals(1, source.calls)
+        job.cancel()
+    }
+
+    @Test
+    fun `a media without source has no program and nothing is requested`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+
+        player.play(franceInter)
+        advanceTimeBy(700_000.milliseconds)
+        runCurrent()
+
+        assertNull(viewModel.uiState.value?.program)
+        job.cancel()
+    }
+
+    @Test
+    fun `each media uses the source given by its own feature`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val podcast = PlayableMedia(
+            id = "PODCAST_1",
+            url = "",
+            title = "Un podcast",
+            subtitle = null,
+            programSource = FakeProgramSource(Program("Épisode 12")),
+        )
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+
+        player.play(franceInterWith(FakeProgramSource(laGrandeTable)))
+        assertEquals("La Grande Table", viewModel.uiState.value?.program)
+
+        player.play(podcast)
+        assertEquals("Épisode 12", viewModel.uiState.value?.program)
+        job.cancel()
+    }
+
+    @Test
+    fun `the program of the previous radio is never shown for the next one`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val fip = PlayableMedia(id = "FIP", url = "", title = "FIP", subtitle = null, programSource = FakeProgramSource(null))
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+
+        player.play(franceInterWith(FakeProgramSource(laGrandeTable)))
+        assertEquals("La Grande Table", viewModel.uiState.value?.program)
+
+        player.play(fip)
+        assertNull(viewModel.uiState.value?.program)
+        job.cancel()
+    }
+
+    @Test
+    fun `the program is cleared when the player stops`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+        val media = franceInterWith(FakeProgramSource(laGrandeTable))
+        player.play(media)
+
+        player.stop()
+        assertNull(viewModel.uiState.value)
+
+        player.play(media)
+        assertEquals("La Grande Table", viewModel.uiState.value?.program)
+        job.cancel()
+    }
+
+    private val halfWay = Program("La Grande Table", elapsedMillis = 1_800_000, endsInMillis = 1_800_000)
+
+    @Test
+    fun `shows how far the program has gone`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+
+        player.play(franceInterWith(FakeProgramSource(halfWay)))
+
+        assertEquals(0.5f, viewModel.uiState.value?.programProgress)
+        job.cancel()
+    }
+
+    @Test
+    fun `the progress advances with time`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+        player.play(franceInterWith(FakeProgramSource(halfWay)))
+
+        advanceTimeBy(590_000.milliseconds)
+        runCurrent()
+
+        assertEquals(0.664f, viewModel.uiState.value?.programProgress)
+        job.cancel()
+    }
+
+    @Test
+    fun `the progress is corrected when the program is read again`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val source = FakeProgramSource(
+            Program("La Grande Table", elapsedMillis = 600_000, endsInMillis = 60_000),
+            Program("Le Masque et la Plume", elapsedMillis = 0, endsInMillis = 3_600_000),
+        )
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+        player.play(franceInterWith(source))
+        assertEquals(0.909f, viewModel.uiState.value?.programProgress)
+
+        advanceTimeBy(66_000.milliseconds)
+        runCurrent()
+
+        assertEquals("Le Masque et la Plume", viewModel.uiState.value?.program)
+        assertEquals(0f, viewModel.uiState.value?.programProgress)
+        job.cancel()
+    }
+
+    @Test
+    fun `the progress never goes past the end`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val source = FakeProgramSource(Program("La Grande Table", elapsedMillis = 590_000, endsInMillis = 10_000), IllegalStateException("offline"))
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+        player.play(franceInterWith(source))
+
+        advanceTimeBy(35_000.milliseconds)
+        runCurrent()
+
+        assertEquals(1f, viewModel.uiState.value?.programProgress)
+        job.cancel()
+    }
+
+    @Test
+    fun `keeps the progress going after a failed refresh`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val source = FakeProgramSource(halfWay, IllegalStateException("offline"))
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+        player.play(franceInterWith(source))
+
+        advanceTimeBy(610_000.milliseconds)
+        runCurrent()
+
+        assertEquals("La Grande Table", viewModel.uiState.value?.program)
+        assertEquals(0.669f, viewModel.uiState.value?.programProgress)
+        job.cancel()
+    }
+
+    @Test
+    fun `has no progress when the duration is unknown`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+
+        player.play(franceInterWith(FakeProgramSource(Program("La Grande Table", endsInMillis = 120_000))))
+
+        assertEquals("La Grande Table", viewModel.uiState.value?.program)
+        assertNull(viewModel.uiState.value?.programProgress)
+        job.cancel()
+    }
+
+    @Test
+    fun `has no progress without a program and clears it with the media`() = runTest(dispatcher) {
+        val player = FakeAudioPlayer()
+        val fip = PlayableMedia(id = "FIP", url = "", title = "FIP", subtitle = null, programSource = FakeProgramSource(null))
+        val viewModel = PlayerBarViewModel(player)
+        val job = launch { viewModel.uiState.collect {} }
+
+        player.play(franceInterWith(FakeProgramSource(halfWay)))
+        assertEquals(0.5f, viewModel.uiState.value?.programProgress)
+
+        player.play(fip)
+        assertNull(viewModel.uiState.value?.programProgress)
+
+        player.stop()
+        assertNull(viewModel.uiState.value)
         job.cancel()
     }
 }

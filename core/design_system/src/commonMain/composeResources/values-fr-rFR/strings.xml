@@ -5,4 +5,6 @@
     <string name="player_bar_loading">Chargement</string>
     <string name="player_bar_expand">Agrandir le lecteur</string>
     <string name="player_bar_collapse">Réduire le lecteur</string>
+    <string name="player_bar_on_air">À l'antenne : %1$s</string>
+    <string name="player_bar_program_progress">Avancement du programme</string>
 </resources>
