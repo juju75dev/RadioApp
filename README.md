@@ -275,6 +275,12 @@ valeur sur une seconde pour que le trait avance sans à-coups. Les boutons (lect
 rapprochés (4 dp) et, en barre réduite, centrés verticalement avec le groupe de texte (titre et programme). La card étendue est entièrement centrée
 horizontalement : titre, description, programme, puis la ligne de boutons, puis le trait d'avancement.
 
+**Radio en cours sur la liste.** La carte (`DSCard`) de la radio chargée dans le lecteur a un contour vert (`isSelected`) et affiche à sa droite l'icône de lecture
+(`PlayingIndicator`, passée dans le slot `trailing` de `DSCard`), animée quand le son sort et figée en pause ou pendant le chargement, comme dans la barre
+de lecture. `PlaybackRepository.playback` (domaine : `RadioPlayback(radioId, isPlaying)`) est implémenté par `PlaybackRepositoryImpl` (`data`), qui suit
+`AudioPlayer.state` ; `ObserveRadioPlaybackUseCase` (qui ne dépend que de ce repository) l'expose à `RadioListViewModel`, qui alimente `RadioListUiState.playingRadioId` et `isPlaying`. La liste suit donc le
+lecteur quelle que soit l'origine de la commande (carte, barre de lecture, notification, Android Auto).
+
 Pour la feature radiolive : `RadioListViewModel.onRadioClick` appelle `PlayRadioUseCase(radio, ProgramSource { getCurrentProgramUseCase(radio.id) })`
 (le use case est appelé depuis le ViewModel) ; `RadioPlayer.play(radio, programSource)` (domaine, avec son propre `ProgramSource`) transmet la
 source à `RadioPlayerImpl`, qui la convertit en `ProgramSource` de `core:player` dans le `PlayableMedia`. Une autre feature fait pareil :

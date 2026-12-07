@@ -28,6 +28,7 @@ import com.example.radioapp.core.designsystem.RadioTheme
 import com.example.radioapp.core.designsystem.adaptive.rememberIsLargeScreen
 import com.example.radioapp.core.designsystem.atom.DSButton
 import com.example.radioapp.core.designsystem.atom.DSCard
+import com.example.radioapp.core.designsystem.atom.PlayingIndicator
 import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.colors.screenBackground
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
@@ -96,7 +97,7 @@ internal fun RadioListContent(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
             ) {
                 items(uiState.radios, key = { it.id }) { radio ->
-                    RadioItem(radio, onRadioClick)
+                    RadioItem(radio, uiState, onRadioClick)
                 }
             }
         } else {
@@ -106,7 +107,7 @@ internal fun RadioListContent(
                 verticalArrangement = Arrangement.spacedBy(Spacing.medium),
             ) {
                 items(uiState.radios, key = { it.id }) { radio ->
-                    RadioItem(radio, onRadioClick)
+                    RadioItem(radio, uiState, onRadioClick)
                 }
             }
         }
@@ -131,11 +132,17 @@ private fun RadioListError(onRetryClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun RadioItem(radio: Radio, onRadioClick: (Radio) -> Unit) {
+private fun RadioItem(radio: Radio, uiState: RadioListUiState, onRadioClick: (Radio) -> Unit) {
+    // La carte de la radio chargée dans le lecteur est la carte sélectionnée : contour vert et icône de lecture, comme la barre de
+    // lecture (animée quand le son sort).
+    val isCurrent = uiState.playingRadioId == radio.id
+    val isPlaying = isCurrent && uiState.isPlaying
     DSCard(
         title = radio.title,
         description = radio.baseline,
         onClick = { onRadioClick(radio) },
+        trailing = if (isCurrent) ({ PlayingIndicator(isPlaying = isPlaying) }) else null,
+        isSelected = isCurrent,
     )
 }
 
@@ -167,6 +174,30 @@ fun RadioListScreenLoadingPreview() {
         PreviewScreen {
             RadioListContent(
                 uiState = RadioListUiState(isLoading = true),
+                onRadioClick = {},
+                onRetryClick = {},
+            )
+        }
+    }
+}
+
+/** La carte de la radio en cours porte l'icône de lecture. */
+@LightDarkPreview
+@Composable
+fun RadioListScreenPlayingPreview() {
+    RadioTheme {
+        PreviewScreen {
+            RadioListContent(
+                uiState = RadioListUiState(
+                    radios = persistentListOf(
+                        previewRadio("France Inter", "Le direct de France Inter"),
+                        previewRadio("franceinfo", "franceinfo : Vivons bien informés. Le réflexe info"),
+                        previewRadio("ICI RCFM", baseline = null),
+                        previewRadio("FIP", "La radio la plus éclectique du monde"),
+                    ),
+                    playingRadioId = "franceinfo",
+                    isPlaying = true,
+                ),
                 onRadioClick = {},
                 onRetryClick = {},
             )

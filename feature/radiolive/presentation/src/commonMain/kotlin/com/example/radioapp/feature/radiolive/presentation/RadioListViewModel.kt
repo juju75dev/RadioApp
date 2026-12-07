@@ -6,6 +6,7 @@ import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.player.ProgramSource
 import com.example.radioapp.feature.radiolive.domain.usecase.GetCurrentProgramUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
+import com.example.radioapp.feature.radiolive.domain.usecase.ObserveRadioPlaybackUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.PlayRadioUseCase
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -22,6 +23,10 @@ data class RadioListUiState(
     val isLoading: Boolean = false,
     /** Le dernier chargement a échoué (effacé au chargement suivant) : l'écran propose de réessayer. */
     val hasError: Boolean = false,
+    /** La radio chargée dans le lecteur (`Radio.id`) : sa carte affiche l'icône de lecture ; `null` si rien n'est chargé. */
+    val playingRadioId: String? = null,
+    /** Le son de [playingRadioId] sort : l'icône est animée (figée en pause ou pendant le chargement). */
+    val isPlaying: Boolean = false,
 )
 
 @KoinViewModel
@@ -29,10 +34,19 @@ internal class RadioListViewModel(
     private val getRadiosUseCase: GetRadiosUseCase,
     private val playRadioUseCase: PlayRadioUseCase,
     private val getCurrentProgramUseCase: GetCurrentProgramUseCase,
+    observeRadioPlaybackUseCase: ObserveRadioPlaybackUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RadioListUiState())
     val uiState: StateFlow<RadioListUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            observeRadioPlaybackUseCase().collect { playback ->
+                _uiState.update { it.copy(playingRadioId = playback.radioId, isPlaying = playback.isPlaying) }
+            }
+        }
+    }
 
     /**
      * Lance la lecture de la radio touchée, avec de quoi connaître son programme en cours : la barre de lecture (globale, qui ne
