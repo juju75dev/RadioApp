@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import com.example.radioapp.feature.radiolive.domain.entity.RadioProgram
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class RadioPlayerImplTest {
@@ -104,5 +105,24 @@ class RadioPlayerImplTest {
 
         assertNull(noProgram.played.single().programSource?.current()?.getOrThrow())
         assertEquals(failure, failing.played.single().programSource?.current()?.exceptionOrNull())
+    }
+
+    @Test
+    fun `hands the artwork to the audio player`() {
+        val audioPlayer = FakeAudioPlayer()
+        val artwork = byteArrayOf(1, 2, 3)
+
+        RadioPlayerImpl(audioPlayer).play(franceInter, programSource = null, artwork = artwork)
+
+        assertSame(artwork, audioPlayer.played.single().artwork)
+    }
+
+    @Test
+    fun `a radio played without artwork has none`() {
+        val audioPlayer = FakeAudioPlayer()
+
+        RadioPlayerImpl(audioPlayer).play(franceInter)
+
+        assertNull(audioPlayer.played.single().artwork)
     }
 }

@@ -50,10 +50,11 @@ internal class RadioListViewModel(
 
     /**
      * Lance la lecture de la radio touchée, avec de quoi connaître son programme en cours : la barre de lecture (globale, qui ne
-     * connaît pas cette feature) l'appelle pour l'afficher.
+     * connaît pas cette feature) l'appelle pour l'afficher. [artwork] : la pochette que le système affiche avec la radio (notification,
+     * écran verrouillé) ; l'écran la lit dans ses ressources, le ViewModel ne fait que la transmettre.
      */
-    fun onRadioClick(radio: Radio) {
-        playRadioUseCase(radio, ProgramSource { getCurrentProgramUseCase(radio.id) })
+    fun onRadioClick(radio: Radio, artwork: ByteArray? = null) {
+        playRadioUseCase(radio, ProgramSource { getCurrentProgramUseCase(radio.id) }, artwork)
     }
 
     fun loadRadios() {

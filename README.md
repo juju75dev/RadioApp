@@ -276,6 +276,21 @@ rapprochés (4 dp) et, en barre réduite, centrés verticalement avec le groupe 
 horizontalement : titre, description, visuel rond (`Cover`, un disque qui rogne la ressource drawable donnée par la feature : `PlayerBar(cover = …)`), programme, puis la ligne
 de boutons, puis le trait d'avancement. La barre réduite n'a pas de visuel. L'icône « album » (`ic_album`) appartient à la feature radiolive (`feature:radiolive:presentation`, ressources privées) ; son module l'expose par `RadioLiveCoverImage` et `AppPlayerBar` la passe à la barre (la feature radiolive étant la seule, elle sert à tous les médias ; des visuels par média viendront avec d'autres features).
 
+**Pochette et notification.** Chaque radio lancée emmène une pochette (`PlayableMedia.artwork`, les octets d'une image) que le système affiche : icône
+large de la notification Android (`MediaMetadata.artworkData`), écran verrouillé, Android Auto, et « À l'écoute » iOS (`MPMediaItemPropertyArtwork` dans le
+`nowPlayingInfo` de l'item). Un vector drawable ne peut pas y être dessiné : la pochette est `album_artwork.png` (`feature:radiolive:presentation`,
+ressource `files/`), un PNG 512 × 512 tiré de `ic_album` (icône blanche sur le vert de la marque). `RadioListScreen` le lit une fois (`readRadioLiveArtwork`) et
+le donne à `RadioListViewModel.onRadioClick(radio, artwork)`, qui le transmet par `PlayRadioUseCase` et `RadioPlayer.play(radio, programSource, artwork)` jusqu'au
+moteur (le ViewModel ne lit aucune ressource). Côté Android, la notification de lecture est celle de Media3 par défaut : la pochette en est l'icône large, et, depuis Android 13, le
+système en teinte le lecteur d'après la pochette (verte, donc le lecteur l'est aussi) ; il n'y a pas de couleur de notification forcée, Media3 n'en offre pas
+l'option. **Limites** : iOS n'a pas de couleur configurable ; les radios vues depuis Android Auto reçoivent leur pochette de `RadioLiveMediaLibraryProvider` (voir ci-dessous).
+
+**Pochette dans Android Auto.** Les lignes de la liste et l'écran de lecture d'Android Auto viennent de `MediaLibrary`, pas de l'app : `RadioLiveMediaLibraryProvider`
+(`feature:radiolive:auto`) met donc lui-même la pochette dans chaque `PlayableMedia` (`PlayableMedia.artwork`, convertie en `artworkData` par `MediaItems.kt`, y
+compris pour le média que l'utilisateur lance depuis la voiture, résolu par `MediaLibrary.find`). C'est `album_artwork.png` de ce module, en **256 × 256** (tirée
+de `ic_album`) : Android Auto décode une image par ligne, donc plus petite que celle de l'app (512 × 512, `feature:radiolive:presentation`). Elle est lue une fois et la même
+instance sert toutes les radios. Si le fichier ne se lit pas, les radios restent jouables sans pochette.
+
 **Radio en cours sur la liste.** La carte (`DSCard`) de la radio chargée dans le lecteur a un contour vert (`isSelected`) et affiche à sa droite l'icône de lecture
 (`PlayingIndicator`, passée dans le slot `trailing` de `DSCard`), animée quand le son sort et figée en pause ou pendant le chargement, comme dans la barre
 de lecture. `PlaybackRepository.playback` (domaine : `RadioPlayback(radioId, isPlaying)`) est implémenté par `PlaybackRepositoryImpl` (`data`), qui suit

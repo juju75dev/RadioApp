@@ -1,6 +1,8 @@
 package com.example.radioapp.core.player
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,17 +23,22 @@ import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.status
 import platform.AVFoundation.timeControlStatus
 import platform.CoreMedia.CMTimeMakeWithSeconds
+import platform.Foundation.NSData
 import platform.Foundation.NSDate
 import platform.Foundation.NSTimer
 import platform.Foundation.NSURL
+import platform.Foundation.dataWithBytes
 import platform.Foundation.timeIntervalSinceReferenceDate
+import platform.MediaPlayer.MPMediaItemArtwork
 import platform.MediaPlayer.MPMediaItemPropertyArtist
+import platform.MediaPlayer.MPMediaItemPropertyArtwork
 import platform.MediaPlayer.MPMediaItemPropertyTitle
 import platform.MediaPlayer.MPNowPlayingInfoPropertyIsLiveStream
 import platform.MediaPlayer.MPNowPlayingSession
 import platform.MediaPlayer.nowPlayingInfo
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusCommandFailed
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
+import platform.UIKit.UIImage
 import platform.darwin.dispatch_get_main_queue
 
 @OptIn(ExperimentalForeignApi::class)
@@ -83,8 +90,16 @@ internal class AvAudioPlayer : AudioPlayer {
                 put(MPMediaItemPropertyTitle, media.title)
                 media.subtitle?.let { put(MPMediaItemPropertyArtist, it) }
                 put(MPNowPlayingInfoPropertyIsLiveStream, true)
+                media.artwork?.let(::artworkOf)?.let { put(MPMediaItemPropertyArtwork, it) }
             }
         }
+    }
+
+    private fun artworkOf(bytes: ByteArray): MPMediaItemArtwork? {
+        val image = bytes.usePinned { pinned ->
+            UIImage.imageWithData(NSData.dataWithBytes(pinned.addressOf(0), bytes.size.toULong()))
+        } ?: return null
+        return MPMediaItemArtwork(boundsSize = image.size) { _ -> image }
     }
 
     private fun isRecovering(): Boolean =

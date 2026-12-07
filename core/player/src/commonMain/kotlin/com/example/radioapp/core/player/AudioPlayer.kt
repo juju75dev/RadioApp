@@ -26,6 +26,7 @@ data class PlayableMedia(
     val title: String,
     val subtitle: String?,
     val programSource: ProgramSource? = null,
+    val artwork: ByteArray? = null,
 )
 
 data class Program(

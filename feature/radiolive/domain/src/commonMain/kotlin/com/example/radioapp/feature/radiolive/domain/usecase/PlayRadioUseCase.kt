@@ -9,5 +9,6 @@ import org.koin.core.annotation.Factory
 class PlayRadioUseCase(
     private val player: RadioPlayer,
 ) {
-    operator fun invoke(radio: Radio, programSource: ProgramSource? = null) = player.play(radio, programSource)
+    operator fun invoke(radio: Radio, programSource: ProgramSource? = null, artwork: ByteArray? = null) =
+        player.play(radio, programSource, artwork)
 }

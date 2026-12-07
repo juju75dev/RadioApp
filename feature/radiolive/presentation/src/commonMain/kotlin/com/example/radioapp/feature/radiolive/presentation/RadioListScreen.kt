@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,9 +54,11 @@ internal fun RadioListScreen(
         viewModel.loadRadios()
     }
 
+    val artwork by produceState<ByteArray?>(initialValue = null) { value = readRadioLiveArtwork() }
+
     RadioListContent(
         uiState = uiState,
-        onRadioClick = viewModel::onRadioClick,
+        onRadioClick = { radio -> viewModel.onRadioClick(radio, artwork) },
         onRetryClick = viewModel::loadRadios,
         modifier = modifier,
         isLargeScreen = rememberIsLargeScreen(),

@@ -15,13 +15,14 @@ internal class RadioPlayerImpl(
     private val audioPlayer: AudioPlayer,
 ) : RadioPlayer {
 
-    override fun play(radio: Radio, programSource: ProgramSource?) {
+    override fun play(radio: Radio, programSource: ProgramSource?, artwork: ByteArray?) {
         audioPlayer.play(
             PlayableMedia(
                 id = radio.id,
                 url = radio.liveStream,
                 title = radio.title,
                 subtitle = radio.baseline,
+                artwork = artwork,
                 programSource = programSource?.let { source ->
                     PlayerProgramSource {
                         source.current().map { program -> program?.let { Program(it.title, it.elapsedMillis, it.endsInMillis) } }

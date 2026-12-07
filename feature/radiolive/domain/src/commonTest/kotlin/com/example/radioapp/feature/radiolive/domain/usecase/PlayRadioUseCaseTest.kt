@@ -13,10 +13,12 @@ class PlayRadioUseCaseTest {
     private class FakePlayer : RadioPlayer {
         val played = mutableListOf<Radio>()
         val sources = mutableListOf<ProgramSource?>()
+        val artworks = mutableListOf<ByteArray?>()
 
-        override fun play(radio: Radio, programSource: ProgramSource?) {
+        override fun play(radio: Radio, programSource: ProgramSource?, artwork: ByteArray?) {
             played += radio
             sources += programSource
+            artworks += artwork
         }
 
         override fun stop() = Unit
@@ -42,5 +44,24 @@ class PlayRadioUseCaseTest {
         PlayRadioUseCase(player)(radio, source)
 
         assertSame(source, player.sources.single())
+    }
+
+    @Test
+    fun `hands the artwork to the player`() {
+        val player = FakePlayer()
+        val artwork = byteArrayOf(1, 2, 3)
+
+        PlayRadioUseCase(player)(radio, artwork = artwork)
+
+        assertSame(artwork, player.artworks.single())
+    }
+
+    @Test
+    fun `plays without artwork by default`() {
+        val player = FakePlayer()
+
+        PlayRadioUseCase(player)(radio)
+
+        assertNull(player.artworks.single())
     }
 }

@@ -30,6 +30,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -53,10 +54,12 @@ internal class RadioListViewModelTest {
     private class FakePlayer : RadioPlayer {
         val played = mutableListOf<Radio>()
         val sources = mutableListOf<ProgramSource?>()
+        val artworks = mutableListOf<ByteArray?>()
 
-        override fun play(radio: Radio, programSource: ProgramSource?) {
+        override fun play(radio: Radio, programSource: ProgramSource?, artwork: ByteArray?) {
             played += radio
             sources += programSource
+            artworks += artwork
         }
 
         override fun stop() = Unit
@@ -342,5 +345,25 @@ internal class RadioListViewModelTest {
 
         assertEquals("FIP", viewModel.uiState.value.playingRadioId)
         assertEquals(1, viewModel.uiState.value.radios.size)
+    }
+
+    @Test
+    fun `onRadioClick hands the artwork to the player`() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val artwork = byteArrayOf(1, 2, 3)
+
+        viewModel(player = player).onRadioClick(radio("FRANCEINTER"), artwork)
+
+        assertSame(artwork, player.artworks.single())
+    }
+
+    @Test
+    fun `onRadioClick plays without artwork when there is none yet`() = runTest(dispatcher) {
+        val player = FakePlayer()
+
+        viewModel(player = player).onRadioClick(radio("FRANCEINTER"))
+
+        assertNull(player.artworks.single())
+        assertEquals(1, player.played.size)
     }
 }
