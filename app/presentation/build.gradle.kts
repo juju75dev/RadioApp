@@ -9,6 +9,8 @@ kotlin {
             implementation(project(":core:player"))
 
             implementation(project(":feature:radiolive:presentation"))
+            implementation(project(":app:domain"))
+            implementation(libs.compose.components.resources)
         }
         commonTest.dependencies {
             implementation(project(":core:player"))

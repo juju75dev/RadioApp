@@ -273,7 +273,8 @@ la trace avec `DSProgressBar` (atom du design system : fin trait de la couleur d
 (8 dp) entre les boutons et le trait qu'entre le trait et le bas ; en card étendue juste sous les boutons. Elle lisse chaque nouvelle
 valeur sur une seconde pour que le trait avance sans à-coups. Les boutons (lecture/pause, fermer) sont compacts (`Sizing.iconButton`, 36 dp),
 rapprochés (4 dp) et, en barre réduite, centrés verticalement avec le groupe de texte (titre et programme). La card étendue est entièrement centrée
-horizontalement : titre, description, programme, puis la ligne de boutons, puis le trait d'avancement.
+horizontalement : titre, description, visuel rond (`Cover`, un disque qui rogne la ressource drawable donnée par la feature : `PlayerBar(cover = …)`), programme, puis la ligne
+de boutons, puis le trait d'avancement. La barre réduite n'a pas de visuel. L'icône « album » (`ic_album`) appartient à la feature radiolive (`feature:radiolive:presentation`, ressources privées) ; son module l'expose par `RadioLiveCoverImage` et `AppPlayerBar` la passe à la barre (la feature radiolive étant la seule, elle sert à tous les médias ; des visuels par média viendront avec d'autres features).
 
 **Radio en cours sur la liste.** La carte (`DSCard`) de la radio chargée dans le lecteur a un contour vert (`isSelected`) et affiche à sa droite l'icône de lecture
 (`PlayingIndicator`, passée dans le slot `trailing` de `DSCard`), animée quand le son sort et figée en pause ou pendant le chargement, comme dans la barre
@@ -348,7 +349,7 @@ la dépendance.
 Il est organisé en packages (`com.example.radioapp.core.designsystem`) :
 
 - `atom/` : composants de base réutilisables, par exemple `DSButton` (le bouton de base : texte sur fond de la couleur
-  de la marque, texte foncé `Colors.onBrand`), `DSProgressBar` (la barre de progression de base : fin trait de la couleur de la marque, extrémités arrondies,
+  de la marque, texte foncé `Colors.onBrand`), `Cover` (visuel rond : une ressource drawable rognée dans un disque), `DSProgressBar` (la barre de progression de base : fin trait de la couleur de la marque, extrémités arrondies,
   valeur lissée ; `color` et `trackColor` modifiables), `PlayingIndicator` (l'égaliseur animé) et `DSCard` (carte cliquable avec effet ripple, un titre et une
   description facultative en plus petit) ;
 - `molecule/` : composants qui assemblent des atoms, par exemple `PlayerBar` (titre, programme, boutons, égaliseur `PlayingIndicator` et

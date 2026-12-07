@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import com.example.radioapp.core.designsystem.RadioTheme
+import com.example.radioapp.core.designsystem.atom.Cover
 import com.example.radioapp.core.designsystem.atom.DSProgressBar
 import com.example.radioapp.core.designsystem.atom.PlayingIndicator
 import com.example.radioapp.core.designsystem.generated.resources.Res
@@ -54,12 +55,15 @@ import com.example.radioapp.core.designsystem.token.dimensions.Sizing
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
 import com.example.radioapp.core.designsystem.token.dimensions.Stroke
 import com.example.radioapp.core.designsystem.token.typography.Typographies
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val BAR_CONTENT_COLOR = Color.White
 private val BAR_SECONDARY_COLOR = BAR_CONTENT_COLOR.copy(alpha = 0.8f)
 private val BAR_TRACK_COLOR = BAR_CONTENT_COLOR.copy(alpha = 0.3f)
+
+private const val COVER_BACKGROUND_ALPHA = 0.2f
 
 private const val SHADOW_ALPHA = 0.4f
 
@@ -76,6 +80,7 @@ fun PlayerBar(
     description: String? = null,
     program: String? = null,
     programProgress: Float? = null,
+    cover: DrawableResource? = null,
 ) {
     val cornerRadius by animateDpAsState(
         if (isExpanded) Radius.large else Radius.medium,
@@ -103,7 +108,7 @@ fun PlayerBar(
     ) {
         Box(Modifier.animateContentSize().clickable(onClickLabel = clickLabel, onClick = onClick)) {
             if (isExpanded) {
-                ExpandedContent(title, description, program, programProgress, isPlaying, isLoading, onPlayPauseClick, onCloseClick)
+                ExpandedContent(title, description, program, programProgress, cover, isPlaying, isLoading, onPlayPauseClick, onCloseClick)
             } else {MiniContent(title, description, program, programProgress, isPlaying, isLoading, onPlayPauseClick, onCloseClick)
             }
         }
@@ -140,7 +145,7 @@ private fun MiniContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
-            PlayerBarTexts(title, description = program, program = null, expanded = false, modifier = Modifier.weight(1f))
+            PlayerBarTexts(title, description = program, expanded = false, modifier = Modifier.weight(1f))
             PlayerBarControls(isPlaying, isLoading, onPlayPauseClick, onCloseClick)
         }
         if (programProgress != null) ProgramProgress(programProgress)
@@ -153,6 +158,7 @@ private fun ExpandedContent(
     description: String?,
     program: String?,
     programProgress: Float?,
+    cover: DrawableResource?,
     isPlaying: Boolean,
     isLoading: Boolean,
     onPlayPauseClick: () -> Unit,
@@ -165,7 +171,16 @@ private fun ExpandedContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
-        PlayerBarTexts(title, description, program, expanded = true, modifier = Modifier.fillMaxWidth())
+        PlayerBarTexts(title, description, expanded = true, modifier = Modifier.fillMaxWidth())
+        if (cover != null) {
+            Cover(
+                image = cover,
+                backgroundColor = BAR_CONTENT_COLOR.copy(alpha = COVER_BACKGROUND_ALPHA),
+                tint = BAR_CONTENT_COLOR,
+                contentPadding = Spacing.medium,
+            )
+        }
+        if (program != null) PlayerBarProgram(program)
         PlayerBarControls(isPlaying, isLoading, onPlayPauseClick, onCloseClick)
         if (programProgress != null) ProgramProgress(programProgress)
     }
@@ -194,7 +209,6 @@ private fun PlayerBarControls(
 private fun PlayerBarTexts(
     title: String,
     description: String?,
-    program: String?,
     expanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -221,17 +235,16 @@ private fun PlayerBarTexts(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (program != null) {
-            Text(
-                text = stringResource(Res.string.player_bar_on_air, program),
-                textAlign = textAlign,
-                style = Typographies.normal,
-                modifier = Modifier.padding(top = Spacing.xSmall),
-                maxLines = maxLines,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
+}
+
+@Composable
+private fun PlayerBarProgram(program: String) {
+    Text(
+        text = stringResource(Res.string.player_bar_on_air, program),
+        textAlign = TextAlign.Center,
+        style = Typographies.normal,
+    )
 }
 
 @Composable
@@ -376,6 +389,7 @@ fun PlayerBarExpandedWithProgramPreview() {
             description = "Le direct de France Inter",
             program = "La Grande Table culture",
             programProgress = PREVIEW_PROGRESS,
+            cover = Res.drawable.ic_play,
             isPlaying = true,
             isExpanded = true,
             onPlayPauseClick = {},

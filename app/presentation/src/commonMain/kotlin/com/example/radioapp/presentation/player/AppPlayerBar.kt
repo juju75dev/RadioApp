@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.radioapp.core.designsystem.molecule.PlayerBar
+import com.example.radioapp.feature.radiolive.presentation.RadioLiveCoverImage
 import org.koin.compose.viewmodel.koinViewModel
 
 private val PopOrigin = TransformOrigin(pivotFractionX = 0.5f, pivotFractionY = 1f)
@@ -41,9 +42,6 @@ fun AppPlayerBar(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Quand le média s'arrête, l'état passe à `null` alors que l'animation de sortie tourne encore : on garde le dernier
-    // état affiché pour que la barre conserve son contenu pendant qu'elle rétrécit (mis à jour après la composition, sans
-    // la relancer).
     val lastState = remember { LastState() }
     SideEffect { uiState?.let { lastState.value = it } }
     val state = uiState ?: lastState.value
@@ -60,6 +58,7 @@ fun AppPlayerBar(
                 description = state.description,
                 program = state.program,
                 programProgress = state.programProgress,
+                cover = RadioLiveCoverImage,
                 isPlaying = state.isPlaying,
                 isLoading = state.isLoading,
                 isExpanded = state.isExpanded,
@@ -71,7 +70,6 @@ fun AppPlayerBar(
     }
 }
 
-/** Dernier état non nul affiché : un simple conteneur, qui ne déclenche aucune recomposition quand on l'écrit. */
 private class LastState {
     var value: PlayerBarUiState? = null
 }
