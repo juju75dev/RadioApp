@@ -67,9 +67,9 @@ Règles à respecter :
 - `presentation` et `data` dépendent de `domain`, **jamais l'un de l'autre**.
 - Une feature ne dépend jamais d'une autre feature. Ce qui est partagé monte dans `app:*` ou `core:*`.
 - `core:*` ne dépend jamais d'une feature ni de `app:*`.
-- Le contrat (`RadioLiveRepository`) vit dans `domain`, l'implémentation (`RadioLiveRepositoryDefault`)
+- Le contrat (`RadioRepository`) vit dans `domain`, l'implémentation (`RadioRepositoryDefault`)
   dans `data` : c'est l'inversion de dépendance. **Convention de nommage** : l'implémentation par défaut d'un repository
-  porte le nom du contrat suivi de `Default` (`RadioLiveRepository` → `RadioLiveRepositoryDefault`, `ProgramRepositoryDefault`, `RadioPlayerRepositoryDefault`,
+  porte le nom du contrat suivi de `Default` (`RadioRepository` → `RadioRepositoryDefault`, `RadioProgramRepositoryDefault`, `RadioPlayerRepositoryDefault`,
   `PlayerRepositoryDefault`).
 - **Toute interface du `domain` est un repository** (nom en `…Repository`, package `repository`), y compris le lecteur de radio
   (`RadioPlayerRepository`, implémenté par `RadioPlayerRepositoryDefault`), sans exception. **Un use case ne prend dans son constructeur que
@@ -148,7 +148,7 @@ header `x-token`) : `RadioFranceApi` envoie la requête `BRANDS_QUERY` (`id`, `t
 des `brands`, et `id`, `title`, `liveStream` de leurs `localRadios`). Deux DTO distincts (`remote/dto`) :
 `BrandDto`, qui contient une liste de `RadioDto`. Côté domaine, la feature ne voit qu'une liste de `Radio`
 (`remote/mapper`) : une marque qui a un `liveStream` donne une `Radio`, et chacune de ses `localRadios` en donne
-une autre (ICI n'a pas de flux propre : seules ses radios locales sont retournées). `RadioLiveRepositoryDefault` renvoie
+une autre (ICI n'a pas de flux propre : seules ses radios locales sont retournées). `RadioRepositoryDefault` renvoie
 un `Result<List<Radio>>`. Le `HttpClient` est déclaré dans `RadioLiveDataModule` (Koin). Les radios locales ne
 demandent pas `baseline` (absent du type GraphQL des radios locales, à vérifier avec le schéma) : leur
 `Radio.baseline` est `null`.
@@ -158,7 +158,7 @@ l'`id` de la `Radio` (valeur de l'enum : `FRANCEINTER`, `FIP`, `FRANCEBLEU_ALSAC
 envoie `RADIO_LIVE_QUERY` (variable `$station`) et lit `show { start end … on DiffusionStep { diffusion { title show { title } } } }` (`start`/`end` :
 secondes Unix). Le programme affiché est le nom de l'émission (`diffusion.show.title`, à défaut `diffusion.title`) ; il est absent pour FIP
 (seulement un `song`) et pour certaines radios locales (`diffusion: null`). Côté domaine, `ProgramRepository.currentProgram(radioId)` renvoie un
-`Result<RadioProgram?>` (`RadioProgram` : titre et temps restant) ; `ProgramRepositoryDefault` (`data`) l'implémente avec `getRadioLiveShow` : une erreur GraphQL
+`Result<RadioProgram?>` (`RadioProgram` : titre et temps restant) ; `RadioProgramRepositoryDefault` (`data`) l'implémente avec `getRadioLiveShow` : une erreur GraphQL
 (identifiant inconnu) donne « pas de programme », une erreur réseau un échec. `RadioPlayerRepositoryDefault` s'en sert pour la radio qu'il joue (voir « Programme en cours »). L'API est limitée à 1000 requêtes par jour et par
 clé : le programme n'est rechargé qu'à sa fin, pas à intervalle fixe.
 

@@ -5,7 +5,7 @@ import com.example.radioapp.core.player.PlayableMedia
 import com.example.radioapp.core.player.Program
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.entity.RadioPlayer
-import com.example.radioapp.feature.radiolive.domain.repository.ProgramRepository
+import com.example.radioapp.feature.radiolive.domain.repository.RadioProgramRepository
 import com.example.radioapp.feature.radiolive.domain.repository.RadioPlayerRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -15,7 +15,7 @@ import org.koin.core.annotation.Singleton
 @Singleton(binds = [RadioPlayerRepository::class])
 internal class RadioPlayerRepositoryDefault(
     private val audioPlayer: AudioPlayer,
-    private val programRepository: ProgramRepository,
+    private val radioProgramRepository: RadioProgramRepository,
 ) : RadioPlayerRepository {
 
     override val player: Flow<RadioPlayer> = audioPlayer.state
@@ -31,7 +31,7 @@ internal class RadioPlayerRepositoryDefault(
                 subtitle = radio.baseline,
                 artwork = artwork,
                 programSource = {
-                    programRepository.currentProgram(radio.id)
+                    radioProgramRepository.currentProgram(radio.id)
                         .map { program -> program?.let { Program(it.title, it.elapsedMillis, it.endsInMillis) } }
                 }
             )

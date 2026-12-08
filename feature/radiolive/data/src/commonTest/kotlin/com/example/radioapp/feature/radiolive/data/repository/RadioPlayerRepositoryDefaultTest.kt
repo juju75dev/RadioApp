@@ -6,7 +6,7 @@ import com.example.radioapp.core.player.PlaybackState
 import com.example.radioapp.core.player.Program
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.entity.RadioPlayer
-import com.example.radioapp.feature.radiolive.domain.repository.ProgramRepository
+import com.example.radioapp.feature.radiolive.domain.repository.RadioProgramRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.assertNull
@@ -41,9 +41,9 @@ class RadioPlayerRepositoryDefaultTest {
     }
 
     /** Répond [result] et garde les identifiants de radio demandés. */
-    private class FakeProgramRepository(
+    private class FakeRadioProgramRepository(
         private val result: Result<RadioProgram?> = Result.success(null),
-    ) : ProgramRepository {
+    ) : RadioProgramRepository {
         val requested = mutableListOf<String>()
 
         override suspend fun currentProgram(radioId: String): Result<RadioProgram?> {
@@ -52,7 +52,7 @@ class RadioPlayerRepositoryDefaultTest {
         }
     }
 
-    private fun repository(audioPlayer: AudioPlayer, programs: ProgramRepository = FakeProgramRepository()) =
+    private fun repository(audioPlayer: AudioPlayer, programs: RadioProgramRepository = FakeRadioProgramRepository()) =
         RadioPlayerRepositoryDefault(audioPlayer, programs)
 
     @Test
@@ -94,7 +94,7 @@ class RadioPlayerRepositoryDefaultTest {
     @Test
     fun `the program of the played radio is read from the program repository`() = runTest {
         val audioPlayer = FakeAudioPlayer()
-        val programs = FakeProgramRepository(Result.success(RadioProgram("La Grande Table", elapsedMillis = 60_000, endsInMillis = 120_000)))
+        val programs = FakeRadioProgramRepository(Result.success(RadioProgram("La Grande Table", elapsedMillis = 60_000, endsInMillis = 120_000)))
 
         repository(audioPlayer, programs).play(franceInter)
 
@@ -106,7 +106,7 @@ class RadioPlayerRepositoryDefaultTest {
     @Test
     fun `the program is only read when the audio player asks for it`() {
         val audioPlayer = FakeAudioPlayer()
-        val programs = FakeProgramRepository()
+        val programs = FakeRadioProgramRepository()
 
         repository(audioPlayer, programs).play(franceInter)
 
@@ -117,7 +117,7 @@ class RadioPlayerRepositoryDefaultTest {
     fun `passes on a radio without program and a failure`() = runTest {
         val noProgram = FakeAudioPlayer().apply { repository(this).play(franceInter) }
         val failure = IllegalStateException("offline")
-        val failing = FakeAudioPlayer().apply { repository(this, FakeProgramRepository(Result.failure(failure))).play(franceInter) }
+        val failing = FakeAudioPlayer().apply { repository(this, FakeRadioProgramRepository(Result.failure(failure))).play(franceInter) }
 
         assertNull(noProgram.played.single().programSource?.invoke()?.getOrThrow())
         assertEquals(failure, failing.played.single().programSource?.invoke()?.exceptionOrNull())

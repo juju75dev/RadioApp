@@ -2,7 +2,7 @@ package com.example.radioapp.feature.radiolive.presentation.auto
 
 import com.example.radioapp.core.player.PlayableMedia
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
-import com.example.radioapp.feature.radiolive.domain.repository.RadioLiveRepository
+import com.example.radioapp.feature.radiolive.domain.repository.RadioRepository
 import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -14,7 +14,7 @@ class RadioLiveMediaLibraryProviderTest {
 
     private fun provider(result: Result<List<Radio>>) = RadioLiveMediaLibraryProvider(
         GetRadiosUseCase(
-            object : RadioLiveRepository {
+            object : RadioRepository {
                 override suspend fun getRadios(): Result<List<Radio>> = result
             },
         ),

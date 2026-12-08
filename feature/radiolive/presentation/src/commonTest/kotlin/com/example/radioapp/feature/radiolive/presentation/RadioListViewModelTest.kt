@@ -3,7 +3,7 @@ package com.example.radioapp.feature.radiolive.presentation
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.entity.RadioPlayer
 import com.example.radioapp.feature.radiolive.domain.repository.RadioPlayerRepository
-import com.example.radioapp.feature.radiolive.domain.repository.RadioLiveRepository
+import com.example.radioapp.feature.radiolive.domain.repository.RadioRepository
 import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.ObserveRadioPlayerUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.PlayRadioUseCase
@@ -67,7 +67,7 @@ internal class RadioListViewModelTest {
         player: RadioPlayerRepository = FakePlayer(),
     ) = RadioListViewModel(
         GetRadiosUseCase(
-            object : RadioLiveRepository {
+            object : RadioRepository {
                 override suspend fun getRadios(): Result<List<Radio>> = result
             },
         ),
@@ -122,7 +122,7 @@ internal class RadioListViewModelTest {
         val player = FakePlayer()
         val viewModel = RadioListViewModel(
             GetRadiosUseCase(
-                object : RadioLiveRepository {
+                object : RadioRepository {
                     override suspend fun getRadios(): Result<List<Radio>> = response.await()
                 },
             ),
@@ -182,7 +182,7 @@ internal class RadioListViewModelTest {
         val player = FakePlayer()
         val viewModel = RadioListViewModel(
             GetRadiosUseCase(
-                object : RadioLiveRepository {
+                object : RadioRepository {
                     override suspend fun getRadios(): Result<List<Radio>> {
                         if (response.isSuccess) gate.await()
                         return response
@@ -214,7 +214,7 @@ internal class RadioListViewModelTest {
         val player = FakePlayer()
         val viewModel = RadioListViewModel(
             GetRadiosUseCase(
-                object : RadioLiveRepository {
+                object : RadioRepository {
                     override suspend fun getRadios(): Result<List<Radio>> = response
                 },
             ),
