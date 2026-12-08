@@ -2,7 +2,6 @@ package com.example.radioapp.feature.radiolive.domain.usecase
 
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.entity.RadioPlayer
-import com.example.radioapp.feature.radiolive.domain.player.ProgramSource
 import com.example.radioapp.feature.radiolive.domain.repository.RadioPlayerRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -16,12 +15,10 @@ class PlayRadioUseCaseTest {
     private class FakePlayer : RadioPlayerRepository {
         override val player: Flow<RadioPlayer> = emptyFlow()
         val played = mutableListOf<Radio>()
-        val sources = mutableListOf<ProgramSource?>()
         val artworks = mutableListOf<ByteArray?>()
 
-        override fun play(radio: Radio, programSource: ProgramSource?, artwork: ByteArray?) {
+        override fun play(radio: Radio, artwork: ByteArray?) {
             played += radio
-            sources += programSource
             artworks += artwork
         }
 
@@ -37,17 +34,6 @@ class PlayRadioUseCaseTest {
         PlayRadioUseCase(player)(radio)
 
         assertEquals(listOf(radio), player.played)
-        assertNull(player.sources.single())
-    }
-
-    @Test
-    fun `hands the program source to the player`() {
-        val player = FakePlayer()
-        val source = ProgramSource { Result.success(null) }
-
-        PlayRadioUseCase(player)(radio, source)
-
-        assertSame(source, player.sources.single())
     }
 
     @Test

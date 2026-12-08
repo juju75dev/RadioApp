@@ -3,8 +3,6 @@ package com.example.radioapp.feature.radiolive.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
-import com.example.radioapp.feature.radiolive.domain.player.ProgramSource
-import com.example.radioapp.feature.radiolive.domain.usecase.GetCurrentProgramUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.ObserveRadioPlayerUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.PlayRadioUseCase
@@ -20,7 +18,6 @@ import org.koin.core.annotation.KoinViewModel
 internal class RadioListViewModel(
     private val getRadiosUseCase: GetRadiosUseCase,
     private val playRadioUseCase: PlayRadioUseCase,
-    private val getCurrentProgramUseCase: GetCurrentProgramUseCase,
     observeRadioPlayerUseCase: ObserveRadioPlayerUseCase,
 ) : ViewModel() {
 
@@ -42,12 +39,8 @@ internal class RadioListViewModel(
         }
     }
 
-    /**
-     * Lance la lecture de la radio touchée, avec de quoi connaître son programme en cours : la barre de lecture (globale, qui ne
-     * connaît pas cette feature) l'appelle pour l'afficher.
-     */
     private fun playRadio(radio: Radio, artwork: ByteArray?) {
-        playRadioUseCase(radio, ProgramSource { getCurrentProgramUseCase(radio.id) }, artwork)
+        playRadioUseCase(radio, artwork)
     }
 
     private fun loadRadios() {

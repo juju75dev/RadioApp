@@ -1,13 +1,9 @@
 package com.example.radioapp.feature.radiolive.presentation
 
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
-import com.example.radioapp.feature.radiolive.domain.entity.RadioProgram
 import com.example.radioapp.feature.radiolive.domain.entity.RadioPlayer
-import com.example.radioapp.feature.radiolive.domain.player.ProgramSource
 import com.example.radioapp.feature.radiolive.domain.repository.RadioPlayerRepository
-import com.example.radioapp.feature.radiolive.domain.repository.ProgramRepository
 import com.example.radioapp.feature.radiolive.domain.repository.RadioLiveRepository
-import com.example.radioapp.feature.radiolive.domain.usecase.GetCurrentProgramUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.ObserveRadioPlayerUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.PlayRadioUseCase
@@ -56,34 +52,19 @@ internal class RadioListViewModelTest {
         override val player: Flow<RadioPlayer> = state
 
         val played = mutableListOf<Radio>()
-        val sources = mutableListOf<ProgramSource?>()
         val artworks = mutableListOf<ByteArray?>()
 
-        override fun play(radio: Radio, programSource: ProgramSource?, artwork: ByteArray?) {
+        override fun play(radio: Radio, artwork: ByteArray?) {
             played += radio
-            sources += programSource
             artworks += artwork
         }
 
         override fun stop() = Unit
     }
 
-    /** Répond [result] et garde les identifiants de radio demandés. */
-    private class FakeProgramRepository(
-        private val result: Result<RadioProgram?> = Result.success(null),
-    ) : ProgramRepository {
-        val requested = mutableListOf<String>()
-
-        override suspend fun currentProgram(radioId: String): Result<RadioProgram?> {
-            requested += radioId
-            return result
-        }
-    }
-
     private fun viewModel(
         result: Result<List<Radio>> = Result.success(emptyList()),
         player: RadioPlayerRepository = FakePlayer(),
-        programs: ProgramRepository = FakeProgramRepository(),
     ) = RadioListViewModel(
         GetRadiosUseCase(
             object : RadioLiveRepository {
@@ -91,7 +72,6 @@ internal class RadioListViewModelTest {
             },
         ),
         PlayRadioUseCase(player),
-        GetCurrentProgramUseCase(programs),
         ObserveRadioPlayerUseCase(player),
     )
 
@@ -147,7 +127,6 @@ internal class RadioListViewModelTest {
                 },
             ),
             PlayRadioUseCase(player),
-            GetCurrentProgramUseCase(FakeProgramRepository()),
             ObserveRadioPlayerUseCase(player),
         )
 
@@ -211,7 +190,6 @@ internal class RadioListViewModelTest {
                 },
             ),
             PlayRadioUseCase(player),
-            GetCurrentProgramUseCase(FakeProgramRepository()),
             ObserveRadioPlayerUseCase(player),
         )
         viewModel.onHandleIntent(RadioListIntent.LoadRadios)
@@ -241,7 +219,6 @@ internal class RadioListViewModelTest {
                 },
             ),
             PlayRadioUseCase(player),
-            GetCurrentProgramUseCase(FakeProgramRepository()),
             ObserveRadioPlayerUseCase(player),
         )
         viewModel.onHandleIntent(RadioListIntent.LoadRadios)
@@ -252,38 +229,6 @@ internal class RadioListViewModelTest {
         advanceUntilIdle()
 
         assertEquals(1, viewModel.uiState.value.radios.size)
-    }
-
-    @Test
-    fun `onRadioClick hands the player a source for the program of that radio`() = runTest(dispatcher) {
-        val player = FakePlayer()
-        val programs = FakeProgramRepository(Result.success(RadioProgram("La Grande Table", endsInMillis = 120_000)))
-
-        viewModel(player = player, programs = programs).onHandleIntent(RadioListIntent.PlayRadio(radio("FRANCEINTER")))
-
-        val source = player.sources.single()
-        assertEquals(RadioProgram("La Grande Table", endsInMillis = 120_000), source?.current()?.getOrThrow())
-        assertEquals(listOf("FRANCEINTER"), programs.requested)
-    }
-
-    @Test
-    fun `the program source only asks when the player calls it`() = runTest(dispatcher) {
-        val player = FakePlayer()
-        val programs = FakeProgramRepository()
-
-        viewModel(player = player, programs = programs).onHandleIntent(RadioListIntent.PlayRadio(radio("FIP")))
-
-        assertTrue(programs.requested.isEmpty())
-    }
-
-    @Test
-    fun `the program source passes a failure on`() = runTest(dispatcher) {
-        val player = FakePlayer()
-        val failure = IllegalStateException("offline")
-
-        viewModel(player = player, programs = FakeProgramRepository(Result.failure(failure))).onHandleIntent(RadioListIntent.PlayRadio(radio("FIP")))
-
-        assertEquals(failure, player.sources.single()?.current()?.exceptionOrNull())
     }
 
     @Test

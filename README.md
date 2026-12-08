@@ -72,8 +72,8 @@ Règles à respecter :
   porte le nom du contrat suivi de `Default` (`RadioLiveRepository` → `RadioLiveRepositoryDefault`, `ProgramRepositoryDefault`, `RadioPlayerRepositoryDefault`,
   `PlayerRepositoryDefault`).
 - **Toute interface du `domain` est un repository** (nom en `…Repository`, package `repository`), y compris le lecteur de radio
-  (`RadioPlayerRepository`, implémenté par `RadioPlayerRepositoryDefault`), sauf exception justifiée : `ProgramSource`, un callback
-  fonctionnel (`fun interface`) qui n'est pas une source de données. **Un use case ne prend dans son constructeur que des repositories.**
+  (`RadioPlayerRepository`, implémenté par `RadioPlayerRepositoryDefault`), sans exception. **Un use case ne prend dans son constructeur que
+  des repositories.**
 - **Un ViewModel ne dépend que de use cases**, jamais d'un repository ni de l'infrastructure : seuls les modules `data` voient le moteur
   de lecture (`AudioPlayer`, `core:player`). La barre de lecture passe donc, comme la liste des radios, par un repository du domaine
   (`PlayerRepository`, voir plus bas). Seule exception côté présentation : le contenu vu depuis une voiture (`feature:radiolive:presentation`,
@@ -159,7 +159,7 @@ envoie `RADIO_LIVE_QUERY` (variable `$station`) et lit `show { start end … on 
 secondes Unix). Le programme affiché est le nom de l'émission (`diffusion.show.title`, à défaut `diffusion.title`) ; il est absent pour FIP
 (seulement un `song`) et pour certaines radios locales (`diffusion: null`). Côté domaine, `ProgramRepository.currentProgram(radioId)` renvoie un
 `Result<RadioProgram?>` (`RadioProgram` : titre et temps restant) ; `ProgramRepositoryDefault` (`data`) l'implémente avec `getRadioLiveShow` : une erreur GraphQL
-(identifiant inconnu) donne « pas de programme », une erreur réseau un échec. `GetCurrentProgramUseCase` l'expose. L'API est limitée à 1000 requêtes par jour et par
+(identifiant inconnu) donne « pas de programme », une erreur réseau un échec. `RadioPlayerRepositoryDefault` s'en sert pour la radio qu'il joue (voir « Programme en cours »). L'API est limitée à 1000 requêtes par jour et par
 clé : le programme n'est rechargé qu'à sa fin, pas à intervalle fixe.
 
 **Token de l'API.** Il n'est jamais dans le code ni dans Git. Ajouter dans `local.properties` (non versionné) :
@@ -285,7 +285,7 @@ lecture/pause et ses barres restent figées, jusqu'au retour du flux. La lecture
   son, iOS peut suspendre l'app et donc les tentatives jusqu'au retour au premier plan.
 
 **Programme en cours dans la barre de lecture.** C'est la feature qui lance la lecture qui fournit le programme de son média, sous la
-forme d'un callback qui accompagne le média : `PlayableMedia.programSource` (`ProgramSource`, `core:player`), un `suspend` qui rend
+forme d'un callback qui accompagne le média, créé par sa couche `data` : `PlayableMedia.programSource` (`ProgramSource`, `core:player`), un `suspend` qui rend
 `Result<Program?>` (`success(null)` = pas de programme). `PlayerBarViewModel` (`app:presentation`) ne dépend d'aucune feature, ni de
 `core:player` : il passe par les use cases de `app:domain` (`ObservePlayerUseCase`, `TogglePlayPauseUseCase`, `StopPlayerUseCase`,
 `GetPlayerProgramUseCase`), qui ne prennent que `PlayerRepository`. Ce repository expose le lecteur (`player: Flow<Player>`, le média chargé
@@ -336,10 +336,11 @@ de lecture. `RadioPlayerRepository.player` (domaine : le modèle `RadioPlayer(ra
 `ObserveRadioPlayerUseCase` (qui ne dépend que de ce repository) l'expose à `RadioListViewModel`, qui alimente `RadioListUiState.playingRadioId` et `isPlaying`. La liste suit donc le
 lecteur quelle que soit l'origine de la commande (carte, barre de lecture, notification, Android Auto).
 
-Pour la feature radiolive : le traitement de l'intent `PlayRadio` dans `RadioListViewModel` appelle `PlayRadioUseCase(radio, ProgramSource { getCurrentProgramUseCase(radio.id) })`
-(le use case est appelé depuis le ViewModel) ; `RadioPlayerRepository.play(radio, programSource)` (domaine, avec son propre `ProgramSource`) transmet la
-source à `RadioPlayerRepositoryDefault`, qui la convertit en `ProgramSource` de `core:player` dans le `PlayableMedia`. Une autre feature fait pareil :
-son ViewModel donne une source à son use case de lecture, sans rien changer à la barre. Côté Android, l'état est reconstruit depuis le
+Pour la feature radiolive : le traitement de l'intent `PlayRadio` dans `RadioListViewModel` appelle `PlayRadioUseCase(radio, artwork)` ;
+`RadioPlayerRepository.play(radio, artwork)` ne parle pas de programme : c'est `RadioPlayerRepositoryDefault` (`data`) qui met dans le `PlayableMedia`
+une `ProgramSource` de `core:player` lisant `ProgramRepository.currentProgram(radio.id)` (appelée seulement quand la barre la demande). Le domaine
+n'a donc aucun callback à faire circuler. Une autre feature fait pareil : son repository de lecture (`data`) fournit la source de ses médias,
+sans rien changer à la barre. Côté Android, l'état est reconstruit depuis le
 `MediaItem` du service, qui ne transporte pas de lambda : `Media3AudioPlayer` garde la source du dernier `play()` et la rattache au média publié
 tant que c'est le même. **Limite** : un média lancé sans passer par l'app (Android Auto) n'a pas de source, la barre garde alors la description.
 
