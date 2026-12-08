@@ -5,7 +5,9 @@ import com.example.radioapp.core.player.PlayableMedia
 import com.example.radioapp.core.player.PlaybackState
 import com.example.radioapp.core.player.Program
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
+import com.example.radioapp.feature.radiolive.domain.entity.RadioPlayer
 import com.example.radioapp.feature.radiolive.domain.player.ProgramSource
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.assertNull
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,11 +20,12 @@ import kotlin.test.assertTrue
 
 class RadioPlayerRepositoryDefaultTest {
 
-    private class FakeAudioPlayer : AudioPlayer {
+    private class FakeAudioPlayer(initial: PlaybackState = PlaybackState()) : AudioPlayer {
         val played = mutableListOf<PlayableMedia>()
         var stopped = false
 
-        override val state: StateFlow<PlaybackState> = MutableStateFlow(PlaybackState())
+        val mutableState = MutableStateFlow(initial)
+        override val state: StateFlow<PlaybackState> = mutableState
 
         override fun play(media: PlayableMedia) {
             played += media
@@ -124,5 +127,40 @@ class RadioPlayerRepositoryDefaultTest {
         RadioPlayerRepositoryDefault(audioPlayer).play(franceInter)
 
         assertNull(audioPlayer.played.single().artwork)
+    }
+
+    private val media = PlayableMedia(id = "FRANCEINTER", url = "", title = "France Inter", subtitle = null)
+
+    @Test
+    fun `nothing is playing when no media is loaded`() = runTest {
+        val repository = RadioPlayerRepositoryDefault(FakeAudioPlayer())
+
+        assertEquals(RadioPlayer(radioId = null, isPlaying = false), repository.player.first())
+    }
+
+    @Test
+    fun `reports the loaded radio as playing once the sound is out`() = runTest {
+        val repository = RadioPlayerRepositoryDefault(FakeAudioPlayer(PlaybackState(media, isPlaying = true)))
+
+        assertEquals(RadioPlayer("FRANCEINTER", isPlaying = true), repository.player.first())
+    }
+
+    @Test
+    fun `a radio that is buffering or paused is loaded but not playing`() = runTest {
+        val buffering = RadioPlayerRepositoryDefault(FakeAudioPlayer(PlaybackState(media, isPlaying = true, isBuffering = true)))
+        val paused = RadioPlayerRepositoryDefault(FakeAudioPlayer(PlaybackState(media, isPlaying = false)))
+
+        assertEquals(RadioPlayer("FRANCEINTER", isPlaying = false), buffering.player.first())
+        assertEquals(RadioPlayer("FRANCEINTER", isPlaying = false), paused.player.first())
+    }
+
+    @Test
+    fun `the player follows the audio player`() = runTest {
+        val audioPlayer = FakeAudioPlayer()
+        val repository = RadioPlayerRepositoryDefault(audioPlayer)
+
+        audioPlayer.mutableState.value = PlaybackState(media, isPlaying = true)
+
+        assertEquals(RadioPlayer("FRANCEINTER", isPlaying = true), repository.player.first())
     }
 }

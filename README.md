@@ -23,10 +23,9 @@ RadioApp/
 │
 ├── feature/
 │   └── radiolive/              Une feature = un trio presentation / domain / data
-│       ├── presentation/       Écrans Compose, ViewModel (MVI), UiState, Intent
+│       ├── presentation/       Écrans Compose, ViewModel (MVI), UiState, Intent ; `auto/` : contenu vu depuis une voiture
 │       ├── domain/             Modèles, interfaces de repository, use cases
-│       ├── data/               Implémentation des repositories, sources de données
-│       └── auto/               Contenu de la feature pour les voitures (Android Auto, Automotive, CarPlay)
+│       └── data/               Implémentation des repositories, sources de données
 │
 ├── core/
 │   ├── design_system/          Thème, composants (`atom`) et dimensions (`token`) UI réutilisables
@@ -36,7 +35,7 @@ RadioApp/
 └── build-logic/                Convention plugins Gradle (config KMP partagée)
 ```
 
-Chemins Gradle : `:app:{presentation,domain,data}`, `:feature:radiolive:{presentation,domain,data,auto}`,
+Chemins Gradle : `:app:{presentation,domain,data}`, `:feature:radiolive:{presentation,domain,data}`,
 `:core:{design_system,player,screenshot_testing}`, `:androidApp`, `:iosApp`.
 
 ## Choix d'architecture
@@ -47,9 +46,9 @@ Chaque feature est découpée en trois couches, chacune dans son module Gradle :
 
 | Couche         | Rôle                                                        | Dépend de                  |
 |----------------|-------------------------------------------------------------|----------------------------|
-| `presentation` | UI Compose, ViewModel, état d'écran                         | `domain`, `core:*`         |
+| `presentation` | UI Compose, ViewModel, état d'écran                         | `domain`, `core:design_system` (+ contrat voiture de `core:player`) |
 | `domain`       | Modèles, use cases, **interfaces** de repository            | rien (Kotlin pur)          |
-| `data`         | **Implémentations** des repositories, réseau, base locale   | `domain`                   |
+| `data`         | **Implémentations** des repositories, réseau, base locale   | `domain`, `core:player`    |
 
 Des modules Gradle séparés (plutôt que de simples packages) permettent au compilateur de faire
 respecter les règles de dépendance : `presentation` ne peut pas importer `data`, et `domain` ne
@@ -57,9 +56,9 @@ peut rien importer du tout. Un module = une raison de changer.
 
 ```
 presentation ──▶ domain ◀── data
-      │
-      ▼
-core:design_system
+      │                      │
+      ▼                      ▼
+core:design_system      core:player
 ```
 
 Règles à respecter :
@@ -70,19 +69,25 @@ Règles à respecter :
 - `core:*` ne dépend jamais d'une feature ni de `app:*`.
 - Le contrat (`RadioLiveRepository`) vit dans `domain`, l'implémentation (`RadioLiveRepositoryDefault`)
   dans `data` : c'est l'inversion de dépendance. **Convention de nommage** : l'implémentation par défaut d'un repository
-  porte le nom du contrat suivi de `Default` (`RadioLiveRepository` → `RadioLiveRepositoryDefault`, `ProgramRepositoryDefault`, `PlaybackRepositoryDefault`).
+  porte le nom du contrat suivi de `Default` (`RadioLiveRepository` → `RadioLiveRepositoryDefault`, `ProgramRepositoryDefault`, `RadioPlayerRepositoryDefault`,
+  `PlayerRepositoryDefault`).
 - **Toute interface du `domain` est un repository** (nom en `…Repository`, package `repository`), y compris le lecteur de radio
   (`RadioPlayerRepository`, implémenté par `RadioPlayerRepositoryDefault`), sauf exception justifiée : `ProgramSource`, un callback
   fonctionnel (`fun interface`) qui n'est pas une source de données. **Un use case ne prend dans son constructeur que des repositories.**
+- **Un ViewModel ne dépend que de use cases**, jamais d'un repository ni de l'infrastructure : seuls les modules `data` voient le moteur
+  de lecture (`AudioPlayer`, `core:player`). La barre de lecture passe donc, comme la liste des radios, par un repository du domaine
+  (`PlayerRepository`, voir plus bas). Seule exception côté présentation : le contenu vu depuis une voiture (`feature:radiolive:presentation`,
+  package `auto`) implémente le contrat voiture de `core:player` (`MediaLibraryProvider`, `PlayableMedia`), sans jamais toucher `AudioPlayer`.
 
 ### Le module `app` : les couches transverses
 
 Chaque couche de `app` regroupe les modules Koin de la même couche des features : `app:domain` déclare
 `RadioLiveDomainModule`, `app:data` déclare `RadioLiveDataModule`, `app:presentation` déclare
-`RadioLivePresentationModule`. Chaque plateforme assemble ensuite les trois modules `App*` dans son point
-d'entrée Koin (voir plus bas), qui vit dans `androidApp` et `iosApp`, au-dessus de ces couches.
-`app:domain` et `app:data` accueillent aussi tout ce qui est transverse (ex. préférences utilisateur,
-client HTTP partagé), sans définitions pour l'instant.
+`RadioLivePresentationModule`. Un module `App*` n'inclut **que des modules de sa couche** (`AppDataModule` : `RadioLiveDataModule` et
+`CarConnectionModule`, pas `CorePlayerModule`). Chaque plateforme assemble ensuite les trois modules `App*` et les modules `core`
+(`CorePlayerModule`) dans son point d'entrée Koin (voir plus bas), qui vit dans `androidApp` et `iosApp`, au-dessus de ces couches.
+`app:domain` et `app:data` accueillent aussi tout ce qui est transverse, quelle que soit la feature : le lecteur vu par la barre de
+lecture (`PlayerRepository`, `PlayerRepositoryDefault`) et la connexion à une voiture (`CarConnectionRepository`).
 
 ### Modules `domain` : Kotlin pur
 
@@ -268,7 +273,7 @@ partagé par toutes les features, dans le module `core:player` :
     les boutons lecture/pause sur le `remoteCommandCenter` de la session (commandes de piste désactivées). C'est l'équivalent iOS de la notification Android.
 
 **Flux inaccessible et reprise automatique.** Si le player démarre mais ne peut pas récupérer les données (réseau coupé,
-serveur en panne), `PlaybackState.isBuffering` reste vrai : la barre de lecture garde le loader à la place du bouton
+serveur en panne), `PlaybackState.isBuffering` (`Player.isBuffering` côté domaine) reste vrai : la barre de lecture garde le loader à la place du bouton
 lecture/pause et ses barres restent figées, jusqu'au retour du flux. La lecture reprend alors d'elle-même :
 - **Android** : ExoPlayer abandonne après quelques essais et passe en erreur ; `PlaybackService` relance alors le
   chargement toutes les 3 s (`prepare()`) tant qu'on veut jouer. Seules les erreurs récupérables sont retentées
@@ -281,11 +286,18 @@ lecture/pause et ses barres restent figées, jusqu'au retour du flux. La lecture
 
 **Programme en cours dans la barre de lecture.** C'est la feature qui lance la lecture qui fournit le programme de son média, sous la
 forme d'un callback qui accompagne le média : `PlayableMedia.programSource` (`ProgramSource`, `core:player`), un `suspend` qui rend
-`Result<Program?>` (`success(null)` = pas de programme). `PlayerBarViewModel` (`app:presentation`) ne dépend d'aucune feature : à chaque
-changement de média, il appelle la source du média chargé (sans source, pas de programme et aucun appel), puis recharge à la fin du
+`Result<Program?>` (`success(null)` = pas de programme). `PlayerBarViewModel` (`app:presentation`) ne dépend d'aucune feature, ni de
+`core:player` : il passe par les use cases de `app:domain` (`ObservePlayerUseCase`, `TogglePlayPauseUseCase`, `StopPlayerUseCase`,
+`GetPlayerProgramUseCase`), qui ne prennent que `PlayerRepository`. Ce repository expose le lecteur (`player: Flow<Player>`, le média chargé
+`PlayerMedia` et son état) et ses commandes ; `PlayerRepositoryDefault` (`app:data`) fait le lien avec `AudioPlayer` : il convertit
+`AudioPlayer.state` en `Player` (`PlayerMedia.hasProgram` = le média a une source) et appelle, pour `currentProgram(mediaId)`, la source du
+média chargé (seulement si c'est toujours lui), convertie en `Program` du domaine. À chaque
+changement de média, le ViewModel demande le programme (sans source, pas de programme et aucun appel), puis recharge à la fin du
 programme (30 s – 10 min), toutes les 5 min s'il n'y en a pas, 60 s après un échec (le dernier programme connu est gardé). L'état
-`PlayerBarUiState.program` repart de `null` à chaque changement de radio et n'est collecté que tant que l'UI observe (pas de requête en
-arrière-plan). `PlayerBar` (paramètre `program`) l'affiche, quand elle est réduite, comme seule ligne sous le titre : la description de la radio n'est
+`PlayerBarUiState.program` repart de `null` à chaque changement de radio. `PlayerBarViewModel` part d'un `PlayerBarUiState()` par défaut
+(`isVisible = false` : barre masquée) et lance dans son `init` la combinaison lecteur + programme + voiture, collectée tant que le ViewModel
+vit (le programme peut donc être relu app en arrière-plan, au rythme ci-dessus) ; l'arrêt du lecteur masque la barre en gardant son
+contenu (`isVisible = false`), affiché pendant l'animation de sortie sans rien mémoriser côté UI ; la radio suivante démarre en mode réduit. `PlayerBar` (paramètre `program`) l'affiche, quand elle est réduite, comme seule ligne sous le titre : la description de la radio n'est
 jamais montrée en mode réduit (sans programme, il n'y a que le titre). La card étendue montre la description puis une ligne « À l'antenne : … ».
 La barre s'étire jusqu'à `Sizing.maxContentWidth` (600 dp) puis cesse de grandir : sur tablette elle reste centrée au lieu de prendre toute
 la largeur (`PlayerBarTabletPreview`, `@LightDarkTabletPreview`).
@@ -312,15 +324,16 @@ système en teinte le lecteur d'après la pochette (verte, donc le lecteur l'est
 l'option. **Limites** : iOS n'a pas de couleur configurable ; les radios vues depuis Android Auto reçoivent leur pochette de `RadioLiveMediaLibraryProvider` (voir ci-dessous).
 
 **Pochette dans Android Auto.** Les lignes de la liste et l'écran de lecture d'Android Auto viennent de `MediaLibrary`, pas de l'app : `RadioLiveMediaLibraryProvider`
-(`feature:radiolive:auto`) met donc lui-même la pochette dans chaque `PlayableMedia` (`PlayableMedia.artwork`, convertie en `artworkData` par `MediaItems.kt`, y
-compris pour le média que l'utilisateur lance depuis la voiture, résolu par `MediaLibrary.find`). C'est `album_artwork.png` de ce module, en **256 × 256** (tirée
-de `ic_album`) : Android Auto décode une image par ligne, donc plus petite que celle de l'app (512 × 512, `feature:radiolive:presentation`). Elle est lue une fois et la même
+(`feature:radiolive:presentation`, package `auto`) met donc lui-même la pochette dans chaque `PlayableMedia` (`PlayableMedia.artwork`, convertie en `artworkData` par `MediaItems.kt`, y
+compris pour le média que l'utilisateur lance depuis la voiture, résolu par `MediaLibrary.find`). C'est `album_artwork_car.png`, en **256 × 256** (tirée
+de `ic_album`) : Android Auto décode une image par ligne, donc plus petite que celle de l'app (`album_artwork.png`, 512 × 512, même module). Elle est lue une fois et la même
 instance sert toutes les radios. Si le fichier ne se lit pas, les radios restent jouables sans pochette.
 
 **Radio en cours sur la liste.** La carte (`DSCard`) de la radio chargée dans le lecteur a un contour vert (`isSelected`) et affiche à sa droite l'icône de lecture
 (`PlayingIndicator`, passée dans le slot `trailing` de `DSCard`), animée quand le son sort et figée en pause ou pendant le chargement, comme dans la barre
-de lecture. `PlaybackRepository.playback` (domaine : `RadioPlayback(radioId, isPlaying)`) est implémenté par `PlaybackRepositoryDefault` (`data`), qui suit
-`AudioPlayer.state` ; `ObserveRadioPlaybackUseCase` (qui ne dépend que de ce repository) l'expose à `RadioListViewModel`, qui alimente `RadioListUiState.playingRadioId` et `isPlaying`. La liste suit donc le
+de lecture. `RadioPlayerRepository.player` (domaine : le modèle `RadioPlayer(radioId, isPlaying)`, ce que fait le lecteur) est fourni par `RadioPlayerRepositoryDefault`
+(`data`), qui fait le lien avec `AudioPlayer` : il convertit `AudioPlayer.state` en `RadioPlayer` (et traduit les commandes `play`/`stop`) ;
+`ObserveRadioPlayerUseCase` (qui ne dépend que de ce repository) l'expose à `RadioListViewModel`, qui alimente `RadioListUiState.playingRadioId` et `isPlaying`. La liste suit donc le
 lecteur quelle que soit l'origine de la commande (carte, barre de lecture, notification, Android Auto).
 
 Pour la feature radiolive : le traitement de l'intent `PlayRadio` dans `RadioListViewModel` appelle `PlayRadioUseCase(radio, ProgramSource { getCurrentProgramUseCase(radio.id) })`
@@ -332,8 +345,9 @@ tant que c'est le même. **Limite** : un média lancé sans passer par l'app (An
 
 Chaque feature garde son propre port et l'adapte au moteur. La feature radiolive déclare `RadioPlayerRepository` dans son domaine
 (utilisé par `PlayRadioUseCase`, lui-même appelé par `RadioListViewModel` pour l'intent `PlayRadio`) ; `feature:radiolive:data` l'implémente avec
-`RadioPlayerRepositoryDefault`, qui convertit une `Radio` en `PlayableMedia`. Une future feature (podcasts…) fera de même : sa
-lecture remplacera automatiquement la radio. `AppDataModule` inclut `CorePlayerModule`.
+`RadioPlayerRepositoryDefault`, qui convertit une `Radio` en `PlayableMedia` et l'état du moteur en `RadioPlayer`. Une future feature (podcasts…) fera de même : sa
+lecture remplacera automatiquement la radio. `CorePlayerModule` est ajouté au plus haut niveau, par le point d'entrée Koin de chaque plateforme
+(`RadioApplication`, `IosKoinApplication`) : `AppDataModule` n'inclut que des modules `data`.
 
 ### Voiture : Android Auto (fait), Android Automotive et CarPlay
 
@@ -345,9 +359,11 @@ piloter** le `PlaybackService`, donc la barre de lecture du téléphone suit ce 
   `items()`), déclaré dans Koin avec `@Singleton(binds = [MediaLibraryProvider::class])`.
 - `MediaLibrary(providers)` : l'arbre que voit la voiture : une racine, un dossier par provider, les médias dans les
   dossiers (`folders()`, `items(id)`, `find(mediaId)`, testé en `commonTest`).
-- La feature radiolive l'implémente dans **`:feature:radiolive:auto`** (`RadioLiveMediaLibraryProvider` : `GetRadiosUseCase` → dossier
-  « La radio en direct » → radios jouables). Le module ne contient ni UI ni code de plateforme : une app Android
-  Automotive ou CarPlay le réutilise tel quel. `RadioLiveAutoModule` est ajouté aux modules Koin de l'app.
+- La feature radiolive l'implémente dans **`:feature:radiolive:presentation`**, package `auto` (`RadioLiveMediaLibraryProvider` : `GetRadiosUseCase`
+  → dossier « La radio en direct » → radios jouables). C'est de la présentation : comme un ViewModel, il met en forme le résultat d'un
+  use case pour un écran (celui de la voiture), avec un texte localisé et une pochette ; sans UI Compose ni code de plateforme, une app
+  Android Automotive ou CarPlay le réutilise tel quel. `RadioLivePresentationModule` le déclare (scan du package presentation) : rien à
+  ajouter aux modules Koin de l'app.
 
 **Android Auto** (`core:player`, `androidMain`)
 - `PlaybackService` est un `MediaLibraryService` : au branchement sur une unité Android Auto, le système le démarre (à froid
@@ -365,7 +381,7 @@ piloter** le `PlaybackService`, donc la barre de lecture du téléphone suit ce 
 
 **Android Automotive (AAOS)** : ajouter un module `automotiveApp` avec son manifeste (`<uses-feature
 android:name="android.hardware.type.automotive" android:required="true"/>`, même `automotive_app_desc.xml`), qui dépend de
-`core:player`, `feature:radiolive:{domain,data,auto}` et démarre Koin comme `RadioApplication`. Aucun code à réécrire : le
+`core:player`, `feature:radiolive:{domain,data,presentation}` et démarre Koin comme `RadioApplication`. Aucun code à réécrire : le
 service et le contenu sont ceux d'Android Auto.
 
 **CarPlay (à faire, non codé)**
@@ -375,8 +391,8 @@ service et le contenu sont ceux d'Android Auto.
    `CarPlaySceneDelegate`). L'app SwiftUI doit fournir cette configuration via un `UIApplicationDelegateAdaptor`
    (`application(_:configurationForConnecting:options:)`), en gardant la scène fenêtre de SwiftUI pour l'écran du téléphone.
 3. `CarPlaySceneDelegate` (Swift, `CPTemplateApplicationSceneDelegate`) : à la connexion, construire un `CPListTemplate` avec
-   un `CPListItem` par média de la `MediaLibrary` (providers lus depuis Koin ; `RadioLiveAutoModule` à ajouter à
-   `IosKoinApplication`), lancer la lecture par `AudioPlayer.play` au toucher, puis afficher `CPNowPlayingTemplate`.
+   un `CPListItem` par média de la `MediaLibrary` (providers lus depuis Koin, déjà déclarés par
+   `RadioLivePresentationModule`), lancer la lecture par `AudioPlayer.play` au toucher, puis afficher `CPNowPlayingTemplate`.
    `MPNowPlayingInfoCenter`/`MPNowPlayingSession` sont déjà alimentés par `AvAudioPlayer` : le « À l'écoute » de CarPlay marche
    sans travail de plus.
 4. Tester avec le simulateur CarPlay (iOS Simulator → I/O → External Displays → CarPlay), qui n'exige pas le profil Apple.

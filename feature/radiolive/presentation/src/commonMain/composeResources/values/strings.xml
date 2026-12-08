@@ -2,4 +2,5 @@
     <string name="radio_list_title">Live radio</string>
     <string name="radio_list_error">Unable to load the radios.</string>
     <string name="radio_list_retry">Retry</string>
+    <string name="radio_live_auto_title">Live radio</string>
 </resources>

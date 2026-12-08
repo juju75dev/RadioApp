@@ -1,8 +1,11 @@
 package com.example.radioapp.feature.radiolive.domain.usecase
 
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
+import com.example.radioapp.feature.radiolive.domain.entity.RadioPlayer
 import com.example.radioapp.feature.radiolive.domain.player.ProgramSource
 import com.example.radioapp.feature.radiolive.domain.repository.RadioPlayerRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -11,6 +14,7 @@ import kotlin.test.assertSame
 class PlayRadioUseCaseTest {
 
     private class FakePlayer : RadioPlayerRepository {
+        override val player: Flow<RadioPlayer> = emptyFlow()
         val played = mutableListOf<Radio>()
         val sources = mutableListOf<ProgramSource?>()
         val artworks = mutableListOf<ByteArray?>()

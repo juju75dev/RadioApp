@@ -9,9 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,35 +40,25 @@ fun AppPlayerBar(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    val lastState = remember { LastState() }
-    SideEffect { uiState?.let { lastState.value = it } }
-    val state = uiState ?: lastState.value
-
     AnimatedVisibility(
-        visible = uiState != null,
+        visible = uiState.isVisible,
         modifier = modifier,
         enter = popIn,
         exit = popOut,
     ) {
-        if (state != null) {
-            PlayerBar(
-                title = state.title,
-                description = state.description,
-                program = state.program,
-                programProgress = state.programProgress,
-                isCarConnected = state.isCarConnected,
-                cover = RadioLiveCoverImage,
-                isPlaying = state.isPlaying,
-                isLoading = state.isLoading,
-                isExpanded = state.isExpanded,
-                onClick = { viewModel.onHandleIntent(PlayerBarIntent.ToggleExpanded) },
-                onPlayPauseClick = { viewModel.onHandleIntent(PlayerBarIntent.TogglePlayPause) },
-                onCloseClick = { viewModel.onHandleIntent(PlayerBarIntent.Close) },
-            )
-        }
+        PlayerBar(
+            title = uiState.title,
+            description = uiState.description,
+            program = uiState.program,
+            programProgress = uiState.programProgress,
+            isCarConnected = uiState.isCarConnected,
+            cover = RadioLiveCoverImage,
+            isPlaying = uiState.isPlaying,
+            isLoading = uiState.isLoading,
+            isExpanded = uiState.isExpanded,
+            onClick = { viewModel.onHandleIntent(PlayerBarIntent.ToggleExpanded) },
+            onPlayPauseClick = { viewModel.onHandleIntent(PlayerBarIntent.TogglePlayPause) },
+            onCloseClick = { viewModel.onHandleIntent(PlayerBarIntent.Close) },
+        )
     }
-}
-
-private class LastState {
-    var value: PlayerBarUiState? = null
 }

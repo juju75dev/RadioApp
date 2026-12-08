@@ -40,7 +40,6 @@ include(":app:data")
 include(":feature:radiolive:presentation")
 include(":feature:radiolive:domain")
 include(":feature:radiolive:data")
-include(":feature:radiolive:auto")
 
 // Core
 include(":core:design_system")

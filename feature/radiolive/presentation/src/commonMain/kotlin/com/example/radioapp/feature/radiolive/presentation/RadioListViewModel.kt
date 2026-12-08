@@ -6,7 +6,7 @@ import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.player.ProgramSource
 import com.example.radioapp.feature.radiolive.domain.usecase.GetCurrentProgramUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
-import com.example.radioapp.feature.radiolive.domain.usecase.ObserveRadioPlaybackUseCase
+import com.example.radioapp.feature.radiolive.domain.usecase.ObserveRadioPlayerUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.PlayRadioUseCase
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +21,7 @@ internal class RadioListViewModel(
     private val getRadiosUseCase: GetRadiosUseCase,
     private val playRadioUseCase: PlayRadioUseCase,
     private val getCurrentProgramUseCase: GetCurrentProgramUseCase,
-    observeRadioPlaybackUseCase: ObserveRadioPlaybackUseCase,
+    observeRadioPlayerUseCase: ObserveRadioPlayerUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RadioListUiState())
@@ -29,8 +29,8 @@ internal class RadioListViewModel(
 
     init {
         viewModelScope.launch {
-            observeRadioPlaybackUseCase().collect { playback ->
-                _uiState.update { it.copy(playingRadioId = playback.radioId, isPlaying = playback.isPlaying) }
+            observeRadioPlayerUseCase().collect { player ->
+                _uiState.update { it.copy(playingRadioId = player.radioId, isPlaying = player.isPlaying) }
             }
         }
     }

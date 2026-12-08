@@ -2,106 +2,95 @@ package com.example.radioapp.presentation.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.radioapp.core.player.AudioPlayer
-import com.example.radioapp.core.player.PlayableMedia
-import com.example.radioapp.core.player.Program
+import com.example.radioapp.domain.entity.PlayerMedia
+import com.example.radioapp.domain.entity.Program
+import com.example.radioapp.domain.usecase.GetPlayerProgramUseCase
 import com.example.radioapp.domain.usecase.ObserveCarConnectionUseCase
+import com.example.radioapp.domain.usecase.ObservePlayerUseCase
+import com.example.radioapp.domain.usecase.StopPlayerUseCase
+import com.example.radioapp.domain.usecase.TogglePlayPauseUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 import kotlin.math.roundToInt
 
-data class PlayerBarUiState(
-    val title: String,
-    val description: String?,
-    val isPlaying: Boolean,
-    val isLoading: Boolean,
-    val isExpanded: Boolean,
-    val program: String? = null,
-    val programProgress: Float? = null,
-    val isCarConnected: Boolean = false,
-)
-
+@OptIn(ExperimentalCoroutinesApi::class)
 @KoinViewModel
 class PlayerBarViewModel(
-    private val audioPlayer: AudioPlayer,
+    private val togglePlayPause: TogglePlayPauseUseCase,
+    private val stopPlayer: StopPlayerUseCase,
+    private val getPlayerProgram: GetPlayerProgramUseCase,
+    observePlayer: ObservePlayerUseCase,
     observeCarConnection: ObserveCarConnectionUseCase,
 ) : ViewModel() {
 
-    private val isExpanded = MutableStateFlow(false)
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val program: Flow<MediaProgram?> = audioPlayer.state
-        .map { it.media }
-        .distinctUntilChangedBy { it?.id }
-        .flatMapLatest { media -> if (media == null) flowOf(null) else programUpdates(media) }
-
-    val uiState: StateFlow<PlayerBarUiState?> = combine(
-        audioPlayer.state,
-        isExpanded,
-        program,
-        observeCarConnection(),
-    ) { state, expanded, program, isCarConnected ->
-        state.media?.let {
-            PlayerBarUiState(
-                title = it.title,
-                description = it.subtitle,
-                isPlaying = state.isPlaying,
-                isLoading = state.isBuffering,
-                isExpanded = expanded,
-                program = program?.takeIf { p -> p.mediaId == it.id }?.title,
-                programProgress = program?.takeIf { p -> p.mediaId == it.id }?.progress,
-                isCarConnected = isCarConnected,
-            )
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+    private val _uiState = MutableStateFlow(PlayerBarUiState())
+    val uiState: StateFlow<PlayerBarUiState> = _uiState.asStateFlow()
 
     init {
+        val player = observePlayer()
         viewModelScope.launch {
-            audioPlayer.state
-                .map { it.media == null }
-                .distinctUntilChanged()
-                .filter { it }
-                .collect { isExpanded.value = false }
+            combine(
+                player,
+                player
+                    .map { it.media }
+                    .distinctUntilChangedBy { it?.id }
+                    .flatMapLatest { media -> if (media == null) flowOf(null) else programUpdates(media) },
+                observeCarConnection(),
+            ) { state, program, isCarConnected -> Triple(state, program, isCarConnected) }
+                .collect { (state, program, isCarConnected) ->
+                    val media = state.media
+                    val mediaProgram = program?.takeIf { media != null && it.mediaId == media.id }
+                    _uiState.update { current ->
+                        if (media == null) {
+                            current.copy(isVisible = false, isCarConnected = isCarConnected)
+                        } else {
+                            current.copy(
+                                isVisible = true,
+                                isExpanded = current.isVisible && current.isExpanded,
+                                title = media.title,
+                                description = media.subtitle,
+                                isPlaying = state.isPlaying,
+                                isLoading = state.isBuffering,
+                                program = mediaProgram?.title,
+                                programProgress = mediaProgram?.progress,
+                                isCarConnected = isCarConnected,
+                            )
+                        }
+                    }
+                }
         }
     }
 
     fun onHandleIntent(intent: PlayerBarIntent) {
         when (intent) {
-            PlayerBarIntent.TogglePlayPause -> togglePlayPause()
-            PlayerBarIntent.ToggleExpanded -> isExpanded.update { !it }
-            PlayerBarIntent.Close -> audioPlayer.stop()
+            PlayerBarIntent.TogglePlayPause -> viewModelScope.launch { togglePlayPause() }
+            PlayerBarIntent.ToggleExpanded -> _uiState.update { it.copy(isExpanded = !it.isExpanded) }
+            PlayerBarIntent.Close -> stopPlayer()
         }
     }
 
-    private fun togglePlayPause() {
-        if (audioPlayer.state.value.isPlaying) audioPlayer.pause() else audioPlayer.resume()
-    }
-
-    private fun programUpdates(media: PlayableMedia): Flow<MediaProgram?> = flow {
+    private fun programUpdates(media: PlayerMedia): Flow<MediaProgram?> = flow {
         emit(null)
-        val source = media.programSource ?: return@flow
+        if (!media.hasProgram) return@flow
         var program: Program? = null
         var programAgeMillis = 0L
         var refreshInMillis = 0L
         while (true) {
             if (refreshInMillis <= 0) {
-                source.current().fold(
+                getPlayerProgram(media.id).fold(
                     onSuccess = { fetched ->
                         program = fetched
                         programAgeMillis = 0L
@@ -134,8 +123,6 @@ class PlayerBarViewModel(
     private data class MediaProgram(val mediaId: String, val title: String, val progress: Float?)
 
     private companion object {
-        const val STOP_TIMEOUT_MILLIS = 5_000L
-
         const val PROGRAM_END_MARGIN_MILLIS = 5_000L
         const val MIN_REFRESH_MILLIS = 30_000L
         const val MAX_REFRESH_MILLIS = 600_000L

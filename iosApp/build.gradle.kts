@@ -20,6 +20,8 @@ kotlin {
             implementation(project(":app:domain"))
             implementation(project(":app:data"))
             implementation(project(":app:presentation"))
+            // `CorePlayerModule`, ajouté au point d'entrée Koin (les modules `App*` ne regroupent que ceux de leur couche).
+            implementation(project(":core:player"))
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.ui)

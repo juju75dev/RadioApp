@@ -1,4 +1,4 @@
-package com.example.radioapp.feature.radiolive.auto
+package com.example.radioapp.feature.radiolive.presentation.auto
 
 import com.example.radioapp.core.player.PlayableMedia
 import com.example.radioapp.feature.radiolive.domain.entity.Radio

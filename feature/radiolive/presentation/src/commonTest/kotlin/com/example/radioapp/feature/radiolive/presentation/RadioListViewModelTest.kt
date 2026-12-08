@@ -2,15 +2,14 @@ package com.example.radioapp.feature.radiolive.presentation
 
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.entity.RadioProgram
-import com.example.radioapp.feature.radiolive.domain.entity.RadioPlayback
+import com.example.radioapp.feature.radiolive.domain.entity.RadioPlayer
 import com.example.radioapp.feature.radiolive.domain.player.ProgramSource
 import com.example.radioapp.feature.radiolive.domain.repository.RadioPlayerRepository
-import com.example.radioapp.feature.radiolive.domain.repository.PlaybackRepository
 import com.example.radioapp.feature.radiolive.domain.repository.ProgramRepository
 import com.example.radioapp.feature.radiolive.domain.repository.RadioLiveRepository
 import com.example.radioapp.feature.radiolive.domain.usecase.GetCurrentProgramUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
-import com.example.radioapp.feature.radiolive.domain.usecase.ObserveRadioPlaybackUseCase
+import com.example.radioapp.feature.radiolive.domain.usecase.ObserveRadioPlayerUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.PlayRadioUseCase
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
@@ -52,6 +51,10 @@ internal class RadioListViewModelTest {
     )
 
     private class FakePlayer : RadioPlayerRepository {
+        /** Ce que joue le lecteur, piloté par les tests. */
+        val state = MutableStateFlow(RadioPlayer())
+        override val player: Flow<RadioPlayer> = state
+
         val played = mutableListOf<Radio>()
         val sources = mutableListOf<ProgramSource?>()
         val artworks = mutableListOf<ByteArray?>()
@@ -63,12 +66,6 @@ internal class RadioListViewModelTest {
         }
 
         override fun stop() = Unit
-    }
-
-    /** Ce que joue le lecteur, piloté par les tests. */
-    private class FakePlaybackRepository : PlaybackRepository {
-        val state = MutableStateFlow(RadioPlayback())
-        override val playback: Flow<RadioPlayback> = state
     }
 
     /** Répond [result] et garde les identifiants de radio demandés. */
@@ -87,7 +84,6 @@ internal class RadioListViewModelTest {
         result: Result<List<Radio>> = Result.success(emptyList()),
         player: RadioPlayerRepository = FakePlayer(),
         programs: ProgramRepository = FakeProgramRepository(),
-        playback: PlaybackRepository = FakePlaybackRepository(),
     ) = RadioListViewModel(
         GetRadiosUseCase(
             object : RadioLiveRepository {
@@ -96,7 +92,7 @@ internal class RadioListViewModelTest {
         ),
         PlayRadioUseCase(player),
         GetCurrentProgramUseCase(programs),
-        ObserveRadioPlaybackUseCase(playback),
+        ObserveRadioPlayerUseCase(player),
     )
 
     @Test
@@ -152,7 +148,7 @@ internal class RadioListViewModelTest {
             ),
             PlayRadioUseCase(player),
             GetCurrentProgramUseCase(FakeProgramRepository()),
-            ObserveRadioPlaybackUseCase(FakePlaybackRepository()),
+            ObserveRadioPlayerUseCase(player),
         )
 
         viewModel.onHandleIntent(RadioListIntent.LoadRadios)
@@ -216,7 +212,7 @@ internal class RadioListViewModelTest {
             ),
             PlayRadioUseCase(player),
             GetCurrentProgramUseCase(FakeProgramRepository()),
-            ObserveRadioPlaybackUseCase(FakePlaybackRepository()),
+            ObserveRadioPlayerUseCase(player),
         )
         viewModel.onHandleIntent(RadioListIntent.LoadRadios)
         advanceUntilIdle()
@@ -246,7 +242,7 @@ internal class RadioListViewModelTest {
             ),
             PlayRadioUseCase(player),
             GetCurrentProgramUseCase(FakeProgramRepository()),
-            ObserveRadioPlaybackUseCase(FakePlaybackRepository()),
+            ObserveRadioPlayerUseCase(player),
         )
         viewModel.onHandleIntent(RadioListIntent.LoadRadios)
         advanceUntilIdle()
@@ -301,33 +297,33 @@ internal class RadioListViewModelTest {
 
     @Test
     fun `follows the radio loaded in the player`() = runTest(dispatcher) {
-        val playback = FakePlaybackRepository()
-        val viewModel = viewModel(playback = playback)
+        val player = FakePlayer()
+        val viewModel = viewModel(player = player)
         advanceUntilIdle()
 
-        playback.state.value = RadioPlayback("FRANCEINTER", isPlaying = true)
+        player.state.value = RadioPlayer("FRANCEINTER", isPlaying = true)
         advanceUntilIdle()
         assertEquals("FRANCEINTER", viewModel.uiState.value.playingRadioId)
         assertTrue(viewModel.uiState.value.isPlaying)
 
-        playback.state.value = RadioPlayback("FRANCEINTER", isPlaying = false)
+        player.state.value = RadioPlayer("FRANCEINTER", isPlaying = false)
         advanceUntilIdle()
         assertEquals("FRANCEINTER", viewModel.uiState.value.playingRadioId)
         assertFalse(viewModel.uiState.value.isPlaying)
 
-        playback.state.value = RadioPlayback()
+        player.state.value = RadioPlayer()
         advanceUntilIdle()
         assertNull(viewModel.uiState.value.playingRadioId)
     }
 
     @Test
     fun `changing radio moves the playing radio`() = runTest(dispatcher) {
-        val playback = FakePlaybackRepository()
-        val viewModel = viewModel(playback = playback)
+        val player = FakePlayer()
+        val viewModel = viewModel(player = player)
 
-        playback.state.value = RadioPlayback("FRANCEINTER", isPlaying = true)
+        player.state.value = RadioPlayer("FRANCEINTER", isPlaying = true)
         advanceUntilIdle()
-        playback.state.value = RadioPlayback("FIP", isPlaying = true)
+        player.state.value = RadioPlayer("FIP", isPlaying = true)
         advanceUntilIdle()
 
         assertEquals("FIP", viewModel.uiState.value.playingRadioId)
@@ -335,9 +331,9 @@ internal class RadioListViewModelTest {
 
     @Test
     fun `loading the radios keeps the playing radio`() = runTest(dispatcher) {
-        val playback = FakePlaybackRepository()
-        val viewModel = viewModel(result = Result.success(listOf(radio("FIP"))), playback = playback)
-        playback.state.value = RadioPlayback("FIP", isPlaying = true)
+        val player = FakePlayer()
+        val viewModel = viewModel(result = Result.success(listOf(radio("FIP"))), player = player)
+        player.state.value = RadioPlayer("FIP", isPlaying = true)
         advanceUntilIdle()
 
         viewModel.onHandleIntent(RadioListIntent.LoadRadios)
