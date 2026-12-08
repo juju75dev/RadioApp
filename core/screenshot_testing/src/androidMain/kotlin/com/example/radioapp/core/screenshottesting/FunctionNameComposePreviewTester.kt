@@ -22,7 +22,20 @@ private object FunctionNameCapturer : AndroidComposePreviewTester.Capturer {
         } else {
             parameter.filePath.substringAfterLast('/').removePrefix("${parameter.preview.declaringClass}.")
         }
-        val filePath = if (directory.isEmpty()) fileName else "$directory/$fileName"
+        val folder = folderOf(parameter.preview.declaringClass)
+        val filePath = listOf(directory, folder, fileName).filter { it.isNotEmpty() }.joinToString("/")
         default.capture(parameter.copy(filePath = filePath))
     }
+
+    private fun folderOf(declaringClass: String): String {
+        val lastPackage = declaringClass.substringBeforeLast('.', missingDelimiterValue = "").substringAfterLast('.')
+        return FOLDERS[lastPackage].orEmpty()
+    }
+
+    private val FOLDERS = mapOf(
+        "atom" to "atoms",
+        "molecule" to "molecules",
+        "component" to "components",
+        "screen" to "screens",
+    )
 }

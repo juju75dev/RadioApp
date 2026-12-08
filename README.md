@@ -183,7 +183,9 @@ testé. Chaque preview utilise `@LightDarkPreview` (`core:design_system`, packag
 `@Preview` : elle produit une variante claire et une sombre (avec le fond du thème, que `RadioTheme` ne peint pas),
 soit deux screenshots par fonction. Chaque image est nommée d'après sa fonction preview et la variante
 (`RadioListScreenPreview_Light.png`, `DSCardPreview_Dark.png`) grâce à `core:screenshot_testing` : deux previews
-de même nom dans un module se partageraient donc la même image. Un écran complet se prévisualise dans un `Surface`
+de même nom dans un module se partageraient donc la même image. Les images sont rangées dans `src/androidScreenshots/` selon le
+package du preview : `atoms/` et `molecules/` pour le design system, `screens/` et `components/` pour les features (ex.
+`screens/RadioListScreenPreview_Light.png`, `atoms/DSCardPreview_Dark.png`) ; un preview hors de ces packages reste à la racine. Un écran complet se prévisualise dans un `Surface`
 (comme dans `App`), sinon le texte garde la couleur noire par défaut en mode sombre.
 L'outil officiel de Google (AGP test suites) n'est pas supporté par `com.android.kotlin.multiplatform.library`.
 `app:presentation` ajoute ArchUnit à `androidHostTest` : il voit les classes de tous les modules.
