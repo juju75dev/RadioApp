@@ -1,8 +1,3 @@
-/**
- * Module `data` : KMP Android + iOS (sans UI), Koin et Ktor (client HTTP + JSON).
- *
- * Le moteur HTTP est propre à chaque plateforme : OkHttp sur Android, Darwin (URLSession) sur iOS.
- */
 plugins {
     id("radioapp.kmp.library")
     id("radioapp.koin")

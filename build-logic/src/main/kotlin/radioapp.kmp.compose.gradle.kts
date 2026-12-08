@@ -1,7 +1,3 @@
-/**
- * Module KMP Android + iOS avec Compose Multiplatform : utilisé par les modules `presentation`
- * et `core:design_system`.
- */
 plugins {
     id("radioapp.kmp.library")
     id("org.jetbrains.compose")

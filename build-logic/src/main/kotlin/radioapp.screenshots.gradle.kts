@@ -2,14 +2,6 @@
 
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 
-/**
- * Screenshot tests (Roborazzi) générés automatiquement à partir des `@Preview` publics du module :
- * un `@Preview` = un screenshot test. À appliquer après un plugin KMP Android (`radioapp.kmp.compose`).
- * Utilisé par les modules `presentation` et `core:design_system`.
- *
- * Les tests tournent sur la JVM dans `androidHostTest` (Robolectric), sans appareil.
- * L'outil officiel de Google (AGP test suites) n'est pas supporté par `com.android.kotlin.multiplatform.library`.
- */
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("io.github.takahirom.roborazzi")
@@ -18,7 +10,6 @@ plugins {
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
 roborazzi {
-    // Images de référence versionnées avec le code (par défaut : `build/`, supprimé par `clean`).
     outputDir.set(layout.projectDirectory.dir("src/androidScreenshots"))
 
     generateComposePreviewRobolectricTests {
@@ -28,7 +19,6 @@ roborazzi {
             "sdk" to "[34]",
             "qualifiers" to "\"w393dp-h851dp-440dpi\"",
         )
-        // Nomme les images d'après la seule fonction preview (`RadioListScreenPreview.png`).
         testerQualifiedClassName = "com.example.radioapp.core.screenshottesting.FunctionNameComposePreviewTester"
     }
 }

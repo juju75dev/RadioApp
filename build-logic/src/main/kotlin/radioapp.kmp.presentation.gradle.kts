@@ -1,12 +1,8 @@
-/**
- * Module `presentation` : Compose Multiplatform, Koin, navigation (Navigation 3) et screenshot tests
- * (`radioapp.screenshots`, générés depuis les `@Preview`).
- */
+
 plugins {
     id("radioapp.kmp.compose")
     id("radioapp.screenshots")
     id("radioapp.koin")
-    // Routes de navigation `@Serializable` (Navigation 3).
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
