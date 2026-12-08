@@ -31,7 +31,7 @@ internal class PlayerRepositoryDefault(
             ?.takeIf { it.id == mediaId }
             ?.programSource
             ?: return Result.success(null)
-        return source.current().map { program -> program?.let { Program(it.title, it.elapsedMillis, it.endsInMillis) } }
+        return source().map { program -> program?.let { Program(it.title, it.elapsedMillis, it.endsInMillis) } }
     }
 
     private fun PlaybackState.toPlayer() = Player(

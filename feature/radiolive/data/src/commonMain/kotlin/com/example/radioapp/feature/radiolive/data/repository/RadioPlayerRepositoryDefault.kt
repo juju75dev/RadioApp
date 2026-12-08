@@ -3,7 +3,6 @@ package com.example.radioapp.feature.radiolive.data.repository
 import com.example.radioapp.core.player.AudioPlayer
 import com.example.radioapp.core.player.PlayableMedia
 import com.example.radioapp.core.player.Program
-import com.example.radioapp.core.player.ProgramSource
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.entity.RadioPlayer
 import com.example.radioapp.feature.radiolive.domain.repository.ProgramRepository
@@ -31,7 +30,7 @@ internal class RadioPlayerRepositoryDefault(
                 title = radio.title,
                 subtitle = radio.baseline,
                 artwork = artwork,
-                programSource = ProgramSource {
+                programSource = {
                     programRepository.currentProgram(radio.id)
                         .map { program -> program?.let { Program(it.title, it.elapsedMillis, it.endsInMillis) } }
                 }

@@ -287,8 +287,8 @@ lecture/pause et ses barres restent figées, jusqu'au retour du flux. La lecture
   son, iOS peut suspendre l'app et donc les tentatives jusqu'au retour au premier plan.
 
 **Programme en cours dans la barre de lecture.** C'est la feature qui lance la lecture qui fournit le programme de son média, sous la
-forme d'un callback qui accompagne le média, créé par sa couche `data` : `PlayableMedia.programSource` (`ProgramSource`, `core:player`), un `suspend` qui rend
-`Result<Program?>` (`success(null)` = pas de programme). `PlayerBarViewModel` (`app:presentation`) ne dépend d'aucune feature, ni de
+forme d'un callback qui accompagne le média, créé par sa couche `data` : `PlayableMedia.programSource` (`core:player`), une simple fonction `suspend () -> Result<Program?>`
+(`success(null)` = pas de programme). `PlayerBarViewModel` (`app:presentation`) ne dépend d'aucune feature, ni de
 `core:player` : il passe par les use cases de `app:domain` (`ObservePlayerUseCase`, `TogglePlayPauseUseCase`, `StopPlayerUseCase`,
 `GetPlayerProgramUseCase`), qui ne prennent que `PlayerRepository`. Ce repository expose le lecteur (`player: Flow<Player>`, le média chargé
 `PlayerMedia` et son état) et ses commandes ; `PlayerRepositoryDefault` (`app:data`) fait le lien avec `AudioPlayer` : il convertit
@@ -340,7 +340,7 @@ lecteur quelle que soit l'origine de la commande (carte, barre de lecture, notif
 
 Pour la feature radiolive : le traitement de l'intent `PlayRadio` dans `RadioListViewModel` appelle `PlayRadioUseCase(radio, artwork)` ;
 `RadioPlayerRepository.play(radio, artwork)` ne parle pas de programme : c'est `RadioPlayerRepositoryDefault` (`data`) qui met dans le `PlayableMedia`
-une `ProgramSource` de `core:player` lisant `ProgramRepository.currentProgram(radio.id)` (appelée seulement quand la barre la demande). Le domaine
+une source de programme (lambda `suspend`) lisant `ProgramRepository.currentProgram(radio.id)` (appelée seulement quand la barre la demande). Le domaine
 n'a donc aucun callback à faire circuler. Une autre feature fait pareil : son repository de lecture (`data`) fournit la source de ses médias,
 sans rien changer à la barre. Côté Android, l'état est reconstruit depuis le
 `MediaItem` du service, qui ne transporte pas de lambda : `Media3AudioPlayer` garde la source du dernier `play()` et la rattache au média publié

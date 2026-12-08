@@ -3,7 +3,6 @@ package com.example.radioapp.data.repository
 import com.example.radioapp.core.player.AudioPlayer
 import com.example.radioapp.core.player.PlayableMedia
 import com.example.radioapp.core.player.PlaybackState
-import com.example.radioapp.core.player.ProgramSource
 import com.example.radioapp.domain.entity.Player
 import com.example.radioapp.domain.entity.PlayerMedia
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,7 +88,7 @@ class PlayerRepositoryDefaultTest {
 
     @Test
     fun `reads the program from the source of the loaded media`() = runTest {
-        val source = ProgramSource { Result.success(PlayerProgram("La Grande Table", elapsedMillis = 1_000, endsInMillis = 2_000)) }
+        val source: suspend () -> Result<PlayerProgram?> = { Result.success(PlayerProgram("La Grande Table", elapsedMillis = 1_000, endsInMillis = 2_000)) }
         val repository = PlayerRepositoryDefault(FakeAudioPlayer(PlaybackState(franceInter.copy(programSource = source))))
 
         assertEquals(
@@ -109,7 +108,7 @@ class PlayerRepositoryDefaultTest {
     @Test
     fun `no program for a media which is no longer loaded`() = runTest {
         var calls = 0
-        val source = ProgramSource {
+        val source: suspend () -> Result<PlayerProgram?> = {
             calls++
             Result.success(PlayerProgram("La Grande Table"))
         }

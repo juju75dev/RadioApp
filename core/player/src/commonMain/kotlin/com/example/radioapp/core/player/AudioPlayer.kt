@@ -25,7 +25,7 @@ data class PlayableMedia(
     val url: String,
     val title: String,
     val subtitle: String?,
-    val programSource: ProgramSource? = null,
+    val programSource: (suspend () -> Result<Program?>)? = null,
     val artwork: ByteArray? = null,
 )
 
@@ -34,7 +34,3 @@ data class Program(
     val elapsedMillis: Long? = null,
     val endsInMillis: Long? = null,
 )
-
-fun interface ProgramSource {
-    suspend fun current(): Result<Program?>
-}

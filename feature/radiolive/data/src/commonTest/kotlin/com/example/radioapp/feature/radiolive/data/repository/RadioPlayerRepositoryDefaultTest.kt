@@ -98,7 +98,7 @@ class RadioPlayerRepositoryDefaultTest {
 
         repository(audioPlayer, programs).play(franceInter)
 
-        val program = audioPlayer.played.single().programSource?.current()?.getOrThrow()
+        val program = audioPlayer.played.single().programSource?.invoke()?.getOrThrow()
         assertEquals(Program("La Grande Table", elapsedMillis = 60_000, endsInMillis = 120_000), program)
         assertEquals(listOf("FRANCEINTER"), programs.requested)
     }
@@ -119,8 +119,8 @@ class RadioPlayerRepositoryDefaultTest {
         val failure = IllegalStateException("offline")
         val failing = FakeAudioPlayer().apply { repository(this, FakeProgramRepository(Result.failure(failure))).play(franceInter) }
 
-        assertNull(noProgram.played.single().programSource?.current()?.getOrThrow())
-        assertEquals(failure, failing.played.single().programSource?.current()?.exceptionOrNull())
+        assertNull(noProgram.played.single().programSource?.invoke()?.getOrThrow())
+        assertEquals(failure, failing.played.single().programSource?.invoke()?.exceptionOrNull())
     }
 
     @Test

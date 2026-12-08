@@ -22,7 +22,7 @@ internal class Media3AudioPlayer(
     override val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
     @Volatile
-    private var playedSource: Pair<String, ProgramSource>? = null
+    private var playedSource: Pair<String, suspend () -> Result<Program?>>? = null
 
     private val controllerFuture: ListenableFuture<MediaController> = MediaController.Builder(
         context,
