@@ -4,7 +4,7 @@ import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.entity.RadioProgram
 import com.example.radioapp.feature.radiolive.domain.entity.RadioPlayback
 import com.example.radioapp.feature.radiolive.domain.player.ProgramSource
-import com.example.radioapp.feature.radiolive.domain.player.RadioPlayer
+import com.example.radioapp.feature.radiolive.domain.repository.RadioPlayerRepository
 import com.example.radioapp.feature.radiolive.domain.repository.PlaybackRepository
 import com.example.radioapp.feature.radiolive.domain.repository.ProgramRepository
 import com.example.radioapp.feature.radiolive.domain.repository.RadioLiveRepository
@@ -51,7 +51,7 @@ internal class RadioListViewModelTest {
         liveStream = "",
     )
 
-    private class FakePlayer : RadioPlayer {
+    private class FakePlayer : RadioPlayerRepository {
         val played = mutableListOf<Radio>()
         val sources = mutableListOf<ProgramSource?>()
         val artworks = mutableListOf<ByteArray?>()
@@ -85,7 +85,7 @@ internal class RadioListViewModelTest {
 
     private fun viewModel(
         result: Result<List<Radio>> = Result.success(emptyList()),
-        player: RadioPlayer = FakePlayer(),
+        player: RadioPlayerRepository = FakePlayer(),
         programs: ProgramRepository = FakeProgramRepository(),
         playback: PlaybackRepository = FakePlaybackRepository(),
     ) = RadioListViewModel(

@@ -10,7 +10,7 @@ import org.koin.core.annotation.Singleton
 
 /** Ce que joue le moteur de lecture partagé, vu comme une radio : `radioId` est l'id du média chargé (celui de la `Radio`). */
 @Singleton(binds = [PlaybackRepository::class])
-internal class PlaybackRepositoryImpl(
+internal class PlaybackRepositoryDefault(
     audioPlayer: AudioPlayer,
 ) : PlaybackRepository {
 

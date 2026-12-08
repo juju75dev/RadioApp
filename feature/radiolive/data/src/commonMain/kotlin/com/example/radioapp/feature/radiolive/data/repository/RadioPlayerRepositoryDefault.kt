@@ -1,4 +1,4 @@
-package com.example.radioapp.feature.radiolive.data.player
+package com.example.radioapp.feature.radiolive.data.repository
 
 import com.example.radioapp.core.player.AudioPlayer
 import com.example.radioapp.core.player.PlayableMedia
@@ -6,14 +6,14 @@ import com.example.radioapp.core.player.Program
 import com.example.radioapp.core.player.ProgramSource as PlayerProgramSource
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.player.ProgramSource
-import com.example.radioapp.feature.radiolive.domain.player.RadioPlayer
+import com.example.radioapp.feature.radiolive.domain.repository.RadioPlayerRepository
 import org.koin.core.annotation.Singleton
 
 /** Joue les radios avec le moteur de lecture partagé : une autre feature qui lance une lecture remplacera la radio. */
-@Singleton(binds = [RadioPlayer::class])
-internal class RadioPlayerImpl(
+@Singleton(binds = [RadioPlayerRepository::class])
+internal class RadioPlayerRepositoryDefault(
     private val audioPlayer: AudioPlayer,
-) : RadioPlayer {
+) : RadioPlayerRepository {
 
     override fun play(radio: Radio, programSource: ProgramSource?, artwork: ByteArray?) {
         audioPlayer.play(

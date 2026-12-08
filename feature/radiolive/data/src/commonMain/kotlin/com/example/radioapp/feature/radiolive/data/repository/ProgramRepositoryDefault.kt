@@ -10,7 +10,7 @@ import org.koin.core.annotation.Singleton
 import kotlin.time.Clock
 
 @Singleton(binds = [ProgramRepository::class])
-internal class ProgramRepositoryImpl(
+internal class ProgramRepositoryDefault(
     private val api: RadioFranceApi,
 ) : ProgramRepository {
 

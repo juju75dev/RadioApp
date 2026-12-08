@@ -1,4 +1,4 @@
-package com.example.radioapp.feature.radiolive.presentation
+package com.example.radioapp.feature.radiolive.presentation.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,22 +23,22 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.radioapp.core.designsystem.RadioTheme
 import com.example.radioapp.core.designsystem.adaptive.rememberIsLargeScreen
-import com.example.radioapp.core.designsystem.atom.DSButton
-import com.example.radioapp.core.designsystem.atom.DSCard
-import com.example.radioapp.core.designsystem.atom.PlayingIndicator
 import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.colors.screenBackground
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
 import com.example.radioapp.core.designsystem.token.typography.Typographies
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
+import com.example.radioapp.feature.radiolive.presentation.RadioListIntent
+import com.example.radioapp.feature.radiolive.presentation.RadioListUiState
+import com.example.radioapp.feature.radiolive.presentation.RadioListViewModel
+import com.example.radioapp.feature.radiolive.presentation.component.RadioListError
+import com.example.radioapp.feature.radiolive.presentation.component.RadioItem
 import com.example.radioapp.feature.radiolive.presentation.generated.resources.Res
-import com.example.radioapp.feature.radiolive.presentation.generated.resources.radio_list_error
-import com.example.radioapp.feature.radiolive.presentation.generated.resources.radio_list_retry
 import com.example.radioapp.feature.radiolive.presentation.generated.resources.radio_list_title
+import com.example.radioapp.feature.radiolive.presentation.readRadioLiveArtwork
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -115,38 +115,6 @@ internal fun RadioListContent(
             }
         }
     }
-}
-
-/** Message d'erreur centré, avec le bouton pour relancer le chargement en dessous. */
-@Composable
-private fun RadioListError(onRetryClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(Spacing.medium),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.CenterVertically),
-    ) {
-        Text(
-            text = stringResource(Res.string.radio_list_error),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-        DSButton(text = stringResource(Res.string.radio_list_retry), onClick = onRetryClick)
-    }
-}
-
-@Composable
-private fun RadioItem(radio: Radio, uiState: RadioListUiState, onRadioClick: (Radio) -> Unit) {
-    // La carte de la radio chargée dans le lecteur est la carte sélectionnée : contour vert et icône de lecture, comme la barre de
-    // lecture (animée quand le son sort).
-    val isCurrent = uiState.playingRadioId == radio.id
-    val isPlaying = isCurrent && uiState.isPlaying
-    DSCard(
-        title = radio.title,
-        description = radio.baseline,
-        onClick = { onRadioClick(radio) },
-        trailing = if (isCurrent) ({ PlayingIndicator(isPlaying = isPlaying) }) else null,
-        isSelected = isCurrent,
-    )
 }
 
 @LightDarkPreview

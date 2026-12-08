@@ -9,7 +9,7 @@ import kotlinx.coroutines.CancellationException
 import org.koin.core.annotation.Singleton
 
 @Singleton(binds = [RadioLiveRepository::class])
-internal class RadioLiveRepositoryImpl(
+internal class RadioLiveRepositoryDefault(
     private val api: RadioFranceApi,
 ) : RadioLiveRepository {
 

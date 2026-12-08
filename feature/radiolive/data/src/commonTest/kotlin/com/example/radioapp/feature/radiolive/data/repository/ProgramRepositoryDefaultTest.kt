@@ -15,7 +15,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class ProgramRepositoryImplTest {
+class ProgramRepositoryDefaultTest {
 
     private val withShow = """
         {"data":{"live":{"show":{"start":1796637890,"end":4102444800,
@@ -24,7 +24,7 @@ class ProgramRepositoryImplTest {
     private val withoutShow = """{"data":{"live":{"show":null}}}"""
     private val withoutDiffusion = """{"data":{"live":{"show":{"start":1796637600,"end":1796641500,"diffusion":null}}}}"""
 
-    private fun repository(engine: MockEngine) = ProgramRepositoryImpl(
+    private fun repository(engine: MockEngine) = ProgramRepositoryDefault(
         RadioFranceApi(HttpClient(engine) { configureRadioFranceClient(token = "test-token") }),
     )
 

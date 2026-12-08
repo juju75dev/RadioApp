@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class PlaybackRepositoryImplTest {
+class PlaybackRepositoryDefaultTest {
 
     private class FakeAudioPlayer(initial: PlaybackState = PlaybackState()) : AudioPlayer {
         val mutableState = MutableStateFlow(initial)
@@ -30,22 +30,22 @@ class PlaybackRepositoryImplTest {
 
     @Test
     fun `nothing is playing when no media is loaded`() = runTest {
-        val repository = PlaybackRepositoryImpl(FakeAudioPlayer())
+        val repository = PlaybackRepositoryDefault(FakeAudioPlayer())
 
         assertEquals(RadioPlayback(radioId = null, isPlaying = false), repository.playback.first())
     }
 
     @Test
     fun `reports the loaded radio as playing once the sound is out`() = runTest {
-        val repository = PlaybackRepositoryImpl(FakeAudioPlayer(PlaybackState(media, isPlaying = true)))
+        val repository = PlaybackRepositoryDefault(FakeAudioPlayer(PlaybackState(media, isPlaying = true)))
 
         assertEquals(RadioPlayback("FRANCEINTER", isPlaying = true), repository.playback.first())
     }
 
     @Test
     fun `a radio that is buffering or paused is loaded but not playing`() = runTest {
-        val buffering = PlaybackRepositoryImpl(FakeAudioPlayer(PlaybackState(media, isPlaying = true, isBuffering = true)))
-        val paused = PlaybackRepositoryImpl(FakeAudioPlayer(PlaybackState(media, isPlaying = false)))
+        val buffering = PlaybackRepositoryDefault(FakeAudioPlayer(PlaybackState(media, isPlaying = true, isBuffering = true)))
+        val paused = PlaybackRepositoryDefault(FakeAudioPlayer(PlaybackState(media, isPlaying = false)))
 
         assertEquals(RadioPlayback("FRANCEINTER", isPlaying = false), buffering.playback.first())
         assertEquals(RadioPlayback("FRANCEINTER", isPlaying = false), paused.playback.first())
@@ -54,7 +54,7 @@ class PlaybackRepositoryImplTest {
     @Test
     fun `follows the audio player`() = runTest {
         val audioPlayer = FakeAudioPlayer()
-        val repository = PlaybackRepositoryImpl(audioPlayer)
+        val repository = PlaybackRepositoryDefault(audioPlayer)
 
         audioPlayer.mutableState.value = PlaybackState(media, isPlaying = true)
 

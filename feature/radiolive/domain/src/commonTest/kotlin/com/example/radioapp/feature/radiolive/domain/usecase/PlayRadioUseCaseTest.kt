@@ -2,7 +2,7 @@ package com.example.radioapp.feature.radiolive.domain.usecase
 
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.domain.player.ProgramSource
-import com.example.radioapp.feature.radiolive.domain.player.RadioPlayer
+import com.example.radioapp.feature.radiolive.domain.repository.RadioPlayerRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -10,7 +10,7 @@ import kotlin.test.assertSame
 
 class PlayRadioUseCaseTest {
 
-    private class FakePlayer : RadioPlayer {
+    private class FakePlayer : RadioPlayerRepository {
         val played = mutableListOf<Radio>()
         val sources = mutableListOf<ProgramSource?>()
         val artworks = mutableListOf<ByteArray?>()

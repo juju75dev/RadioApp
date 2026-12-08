@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-class RadioLiveRepositoryImplTest {
+class RadioLiveRepositoryDefaultTest {
 
     private val brandsResponse = """
         {"data":{"brands":[
@@ -29,7 +29,7 @@ class RadioLiveRepositoryImplTest {
         ]}}
     """.trimIndent()
 
-    private fun repository(engine: MockEngine) = RadioLiveRepositoryImpl(
+    private fun repository(engine: MockEngine) = RadioLiveRepositoryDefault(
         RadioFranceApi(HttpClient(engine) { configureRadioFranceClient(token = "test-token") }),
     )
 

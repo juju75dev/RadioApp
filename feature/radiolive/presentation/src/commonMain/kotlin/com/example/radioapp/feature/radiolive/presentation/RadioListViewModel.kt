@@ -8,8 +8,6 @@ import com.example.radioapp.feature.radiolive.domain.usecase.GetCurrentProgramUs
 import com.example.radioapp.feature.radiolive.domain.usecase.GetRadiosUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.ObserveRadioPlaybackUseCase
 import com.example.radioapp.feature.radiolive.domain.usecase.PlayRadioUseCase
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,17 +15,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
-
-data class RadioListUiState(
-    val radios: ImmutableList<Radio> = persistentListOf(),
-    val isLoading: Boolean = false,
-    /** Le dernier chargement a échoué (effacé au chargement suivant) : l'écran propose de réessayer. */
-    val hasError: Boolean = false,
-    /** La radio chargée dans le lecteur (`Radio.id`) : sa carte affiche l'icône de lecture ; `null` si rien n'est chargé. */
-    val playingRadioId: String? = null,
-    /** Le son de [playingRadioId] sort : l'icône est animée (figée en pause ou pendant le chargement). */
-    val isPlaying: Boolean = false,
-)
 
 @KoinViewModel
 internal class RadioListViewModel(

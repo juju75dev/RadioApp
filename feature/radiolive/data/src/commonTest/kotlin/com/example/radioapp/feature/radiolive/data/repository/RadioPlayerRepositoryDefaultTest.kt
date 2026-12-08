@@ -1,4 +1,4 @@
-package com.example.radioapp.feature.radiolive.data.player
+package com.example.radioapp.feature.radiolive.data.repository
 
 import com.example.radioapp.core.player.AudioPlayer
 import com.example.radioapp.core.player.PlayableMedia
@@ -16,7 +16,7 @@ import com.example.radioapp.feature.radiolive.domain.entity.RadioProgram
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-class RadioPlayerImplTest {
+class RadioPlayerRepositoryDefaultTest {
 
     private class FakeAudioPlayer : AudioPlayer {
         val played = mutableListOf<PlayableMedia>()
@@ -47,7 +47,7 @@ class RadioPlayerImplTest {
             liveStream = "https://icecast.radiofrance.fr/franceinter-midfi.mp3?id=openapi",
         )
 
-        RadioPlayerImpl(audioPlayer).play(radio)
+        RadioPlayerRepositoryDefault(audioPlayer).play(radio)
 
         assertEquals(
             listOf(
@@ -66,7 +66,7 @@ class RadioPlayerImplTest {
     fun `stop stops the audio player`() {
         val audioPlayer = FakeAudioPlayer()
 
-        RadioPlayerImpl(audioPlayer).stop()
+        RadioPlayerRepositoryDefault(audioPlayer).stop()
 
         assertTrue(audioPlayer.stopped)
     }
@@ -77,7 +77,7 @@ class RadioPlayerImplTest {
     fun `a radio played without program source has none`() {
         val audioPlayer = FakeAudioPlayer()
 
-        RadioPlayerImpl(audioPlayer).play(franceInter)
+        RadioPlayerRepositoryDefault(audioPlayer).play(franceInter)
 
         assertNull(audioPlayer.played.single().programSource)
     }
@@ -87,7 +87,7 @@ class RadioPlayerImplTest {
         val audioPlayer = FakeAudioPlayer()
         val source = ProgramSource { Result.success(RadioProgram("La Grande Table", elapsedMillis = 60_000, endsInMillis = 120_000)) }
 
-        RadioPlayerImpl(audioPlayer).play(franceInter, source)
+        RadioPlayerRepositoryDefault(audioPlayer).play(franceInter, source)
 
         val program = audioPlayer.played.single().programSource?.current()?.getOrThrow()
         assertEquals(Program("La Grande Table", elapsedMillis = 60_000, endsInMillis = 120_000), program)
@@ -96,11 +96,11 @@ class RadioPlayerImplTest {
     @Test
     fun `passes on a radio without program and a failure`() = runTest {
         val noProgram = FakeAudioPlayer().apply {
-            RadioPlayerImpl(this).play(franceInter, ProgramSource { Result.success(null) })
+            RadioPlayerRepositoryDefault(this).play(franceInter, ProgramSource { Result.success(null) })
         }
         val failure = IllegalStateException("offline")
         val failing = FakeAudioPlayer().apply {
-            RadioPlayerImpl(this).play(franceInter, ProgramSource { Result.failure(failure) })
+            RadioPlayerRepositoryDefault(this).play(franceInter, ProgramSource { Result.failure(failure) })
         }
 
         assertNull(noProgram.played.single().programSource?.current()?.getOrThrow())
@@ -112,7 +112,7 @@ class RadioPlayerImplTest {
         val audioPlayer = FakeAudioPlayer()
         val artwork = byteArrayOf(1, 2, 3)
 
-        RadioPlayerImpl(audioPlayer).play(franceInter, programSource = null, artwork = artwork)
+        RadioPlayerRepositoryDefault(audioPlayer).play(franceInter, programSource = null, artwork = artwork)
 
         assertSame(artwork, audioPlayer.played.single().artwork)
     }
@@ -121,7 +121,7 @@ class RadioPlayerImplTest {
     fun `a radio played without artwork has none`() {
         val audioPlayer = FakeAudioPlayer()
 
-        RadioPlayerImpl(audioPlayer).play(franceInter)
+        RadioPlayerRepositoryDefault(audioPlayer).play(franceInter)
 
         assertNull(audioPlayer.played.single().artwork)
     }
