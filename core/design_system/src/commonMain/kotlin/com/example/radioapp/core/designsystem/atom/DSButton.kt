@@ -8,9 +8,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.example.radioapp.core.designsystem.RadioTheme
-import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.dimensions.Radius
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
+import com.example.radioapp.core.ui.utils.preview.LightDarkPreview
 
 @Composable
 fun DSButton(

@@ -1,4 +1,4 @@
-package com.example.radioapp.core.designsystem.adaptive
+package com.example.radioapp.core.ui.utils.adaptive
 
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowSizeClass

@@ -2,11 +2,11 @@ package com.example.radioapp.core.designsystem.molecule
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,8 +53,6 @@ import com.example.radioapp.core.designsystem.generated.resources.player_bar_on_
 import com.example.radioapp.core.designsystem.generated.resources.player_bar_pause
 import com.example.radioapp.core.designsystem.generated.resources.player_bar_play
 import com.example.radioapp.core.designsystem.generated.resources.player_bar_program_progress
-import com.example.radioapp.core.designsystem.preview.LightDarkPreview
-import com.example.radioapp.core.designsystem.preview.LightDarkTabletPreview
 import com.example.radioapp.core.designsystem.token.colors.Colors
 import com.example.radioapp.core.designsystem.token.dimensions.Elevation
 import com.example.radioapp.core.designsystem.token.dimensions.Radius
@@ -62,6 +60,8 @@ import com.example.radioapp.core.designsystem.token.dimensions.Sizing
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
 import com.example.radioapp.core.designsystem.token.dimensions.Stroke
 import com.example.radioapp.core.designsystem.token.typography.Typographies
+import com.example.radioapp.core.ui.utils.preview.LightDarkPreview
+import com.example.radioapp.core.ui.utils.preview.LightDarkTabletPreview
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource

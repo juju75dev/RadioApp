@@ -1,4 +1,4 @@
-package com.example.radioapp.core.designsystem.preview
+package com.example.radioapp.core.ui.utils.preview
 
 import androidx.compose.ui.tooling.preview.AndroidUiModes.UI_MODE_NIGHT_NO
 import androidx.compose.ui.tooling.preview.AndroidUiModes.UI_MODE_NIGHT_YES

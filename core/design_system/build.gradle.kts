@@ -12,10 +12,7 @@ kotlin {
         commonMain.dependencies {
             implementation(libs.compose.components.resources)
             api(libs.compose.material3)
-            implementation(libs.compose.material3.windowSizeClass)
-        }
-        commonTest.dependencies {
-            implementation(libs.compose.material3.windowSizeClass)
+            implementation(project(":core:ui:utils"))
         }
     }
 }

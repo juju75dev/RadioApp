@@ -19,9 +19,9 @@ import androidx.compose.ui.unit.Dp
 import com.example.radioapp.core.designsystem.RadioTheme
 import com.example.radioapp.core.designsystem.generated.resources.Res
 import com.example.radioapp.core.designsystem.generated.resources.ic_play
-import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.dimensions.Sizing
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
+import com.example.radioapp.core.ui.utils.preview.LightDarkPreview
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 

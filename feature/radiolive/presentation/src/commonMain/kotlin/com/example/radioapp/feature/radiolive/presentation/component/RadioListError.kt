@@ -13,8 +13,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import com.example.radioapp.core.designsystem.RadioTheme
 import com.example.radioapp.core.designsystem.atom.DSButton
-import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
+import com.example.radioapp.core.ui.utils.preview.LightDarkPreview
 import com.example.radioapp.feature.radiolive.presentation.generated.resources.Res
 import com.example.radioapp.feature.radiolive.presentation.generated.resources.radio_list_error
 import com.example.radioapp.feature.radiolive.presentation.generated.resources.radio_list_retry

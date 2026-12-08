@@ -30,13 +30,14 @@ RadioApp/
 ├── core/
 │   ├── design_system/          Thème, composants (`atom`) et dimensions (`token`) UI réutilisables
 │   ├── player/                 Moteur de lecture audio partagé (Media3 / AVPlayer, expect/actual)
-│   └── screenshot_testing/     Tester Roborazzi partagé (nom des images de screenshot tests)
+│   ├── screenshot_testing/     Tester Roborazzi partagé (nom des images de screenshot tests)
+│   └── ui/utils/               Outils UI sans design : annotations de preview (`preview`), taille de fenêtre (`adaptive`)
 │
 └── build-logic/                Convention plugins Gradle (config KMP partagée)
 ```
 
 Chemins Gradle : `:app:{presentation,domain,data}`, `:feature:radiolive:{presentation,domain,data}`,
-`:core:{design_system,player,screenshot_testing}`, `:androidApp`, `:iosApp`.
+`:core:{design_system,player,screenshot_testing,ui:utils}`, `:androidApp`, `:iosApp`.
 
 ## Choix d'architecture
 
@@ -179,7 +180,7 @@ dans `androidHostTest` : les screenshot tests
 sont **générés automatiquement** à partir des `@Preview` du module (un `@Preview` = un test ; on le place dans le
 même fichier que l'écran, voir `RadioListScreen.kt`) et tournent sur la JVM, sans appareil
 (`recordRoborazziAndroidHostTest`, `verifyRoborazziAndroidHostTest`). Un `@Preview` doit être public pour être
-testé. Chaque preview utilise `@LightDarkPreview` (`core:design_system`, package `preview`) à la place de
+testé. Chaque preview utilise `@LightDarkPreview` (`core:ui:utils`, package `preview`) à la place de
 `@Preview` : elle produit une variante claire et une sombre (avec le fond du thème, que `RadioTheme` ne peint pas),
 soit deux screenshots par fonction. Chaque image est nommée d'après sa fonction preview et la variante
 (`RadioListScreenPreview_Light.png`, `DSCardPreview_Dark.png`) grâce à `core:screenshot_testing` : deux previews
@@ -243,7 +244,7 @@ Les `ViewModel` sont rattachés à chaque entrée de la pile (`rememberViewModel
 
 ### Mise en page adaptative (window size classes)
 
-`RadioListScreen` lit `rememberIsLargeScreen()` (`core:design_system`, `adaptive`) : la classe de largeur de la fenêtre
+`RadioListScreen` lit `rememberIsLargeScreen()` (`core:ui:utils`, `adaptive`) : la classe de largeur de la fenêtre
 (`material3-window-size-class`, calculée depuis `LocalWindowInfo` avec `WindowSizeClass.calculateFromSize` car
 `calculateWindowSizeClass()` n'existe pas en code commun sur Android) est « large » dès Medium (≥ 600dp : tablettes,
 pliables ouverts, paysage large). `RadioListContent` affiche alors une **grille défilante à deux colonnes** à la place

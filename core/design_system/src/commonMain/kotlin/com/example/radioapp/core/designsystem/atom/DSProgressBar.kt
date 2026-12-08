@@ -15,9 +15,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.example.radioapp.core.designsystem.RadioTheme
-import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.colors.Colors
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
+import com.example.radioapp.core.ui.utils.preview.LightDarkPreview
 
 private const val DEFAULT_SMOOTHING_MILLIS = 1_000
 

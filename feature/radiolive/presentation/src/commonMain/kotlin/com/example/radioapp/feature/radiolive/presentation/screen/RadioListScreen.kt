@@ -25,11 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.radioapp.core.designsystem.RadioTheme
-import com.example.radioapp.core.designsystem.adaptive.rememberIsLargeScreen
-import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.colors.screenBackground
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
 import com.example.radioapp.core.designsystem.token.typography.Typographies
+import com.example.radioapp.core.ui.utils.adaptive.rememberIsLargeScreen
+import com.example.radioapp.core.ui.utils.preview.LightDarkPreview
 import com.example.radioapp.feature.radiolive.domain.entity.Radio
 import com.example.radioapp.feature.radiolive.presentation.RadioListIntent
 import com.example.radioapp.feature.radiolive.presentation.RadioListUiState

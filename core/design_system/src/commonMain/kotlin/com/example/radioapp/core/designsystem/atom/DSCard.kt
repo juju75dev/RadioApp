@@ -16,13 +16,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.radioapp.core.designsystem.RadioTheme
-import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.colors.Colors
 import com.example.radioapp.core.designsystem.token.colors.ThemeColors
 import com.example.radioapp.core.designsystem.token.dimensions.Elevation
 import com.example.radioapp.core.designsystem.token.dimensions.Radius
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
 import com.example.radioapp.core.designsystem.token.dimensions.Stroke
+import com.example.radioapp.core.ui.utils.preview.LightDarkPreview
 
 private const val DESCRIPTION_LINES = 2
 

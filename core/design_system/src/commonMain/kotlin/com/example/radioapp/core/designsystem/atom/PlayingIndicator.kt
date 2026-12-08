@@ -18,9 +18,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import com.example.radioapp.core.designsystem.RadioTheme
-import com.example.radioapp.core.designsystem.preview.LightDarkPreview
 import com.example.radioapp.core.designsystem.token.dimensions.Sizing
 import com.example.radioapp.core.designsystem.token.dimensions.Spacing
+import com.example.radioapp.core.ui.utils.preview.LightDarkPreview
 
 private val restFractions = listOf(0.4f, 0.7f, 0.5f)
 private const val MIN_ANIMATED_FRACTION = 0.3f
