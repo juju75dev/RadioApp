@@ -23,7 +23,7 @@ RadioApp/
 │
 ├── feature/
 │   └── radiolive/              Une feature = un trio presentation / domain / data
-│       ├── presentation/       Écrans Compose, ViewModel, UiState
+│       ├── presentation/       Écrans Compose, ViewModel (MVI), UiState, Intent
 │       ├── domain/             Modèles, interfaces de repository, use cases
 │       ├── data/               Implémentation des repositories, sources de données
 │       └── auto/               Contenu de la feature pour les voitures (Android Auto, Automotive, CarPlay)
@@ -179,18 +179,33 @@ de même nom dans un module se partageraient donc la même image. Un écran comp
 L'outil officiel de Google (AGP test suites) n'est pas supporté par `com.android.kotlin.multiplatform.library`.
 `app:presentation` ajoute ArchUnit à `androidHostTest` : il voit les classes de tous les modules.
 
-### Présentation : MVVM + état unique
+### Présentation : MVI (état unique + intents)
 
-Chaque écran expose un `UiState` immuable via un `StateFlow` depuis un `ViewModel`
-(`androidx.lifecycle`, disponible en KMP) ; l'UI le collecte avec `collectAsStateWithLifecycle`.
+Chaque écran suit le motif **MVI**, avec un flux unidirectionnel : le composable envoie un *intent* au `ViewModel`
+(`androidx.lifecycle`, disponible en KMP), qui met à jour un `UiState` immuable exposé en `StateFlow` ; l'UI collecte cet
+état avec `collectAsStateWithLifecycle` et se redessine.
 
-Exemple : `RadioListViewModel` (`@KoinViewModel`) reçoit `GetRadiosUseCase` et expose
-`uiState: StateFlow<RadioListUiState>` (la liste des `Radio`). `RadioListScreen` obtient le ViewModel avec
-`koinViewModel()`, lance `loadRadios()` dans un `LaunchedEffect(Unit)` au premier affichage, collecte l'état avec
-`collectAsStateWithLifecycle` et le passe à `RadioListContent`, qui affiche les noms des radios. Le `@Preview`
-utilise `RadioListContent` directement : il n'a pas besoin de Koin, ce qui permet aux screenshot tests de tourner.
+**Règle pour tout ViewModel** : il n'expose que deux membres publics, `uiState` et **une seule méthode,
+`onHandleIntent(intent)`**. Les intents d'un ViewModel sont une `sealed interface` qui lui est propre (`…Intent`, dans le
+package du ViewModel) : des `data object` pour les intents sans donnée, des classes pour ceux qui en portent. Nommés comme des
+commandes (`LoadRadios`, `TogglePlayPause`), ils sont traités par un `when` **exhaustif** (sans `else` : ajouter un intent
+sans le traiter ne compile plus) qui appelle des fonctions **privées**. Un composable qui agit sur un ViewModel passe donc
+forcément par `onHandleIntent`. Une `enum class` ne pourrait pas porter de données (la radio touchée, par exemple) : d'où la
+`sealed interface`.
+
+| ViewModel | Intents |
+|-----------|---------|
+| `RadioListViewModel` (`feature:radiolive:presentation`, interne) | `RadioListIntent.LoadRadios`, `RadioListIntent.PlayRadio(radio, artwork)` |
+| `PlayerBarViewModel` (`app:presentation`) | `PlayerBarIntent.TogglePlayPause`, `PlayerBarIntent.ToggleExpanded`, `PlayerBarIntent.Close` |
+
+Exemple : `RadioListViewModel` (`@KoinViewModel`) reçoit ses use cases et expose
+`uiState: StateFlow<RadioListUiState>` (la liste des `Radio`, le chargement, l'erreur, la radio en cours). `RadioListScreen`
+obtient le ViewModel avec `koinViewModel()`, envoie `onHandleIntent(LoadRadios)` dans un `LaunchedEffect(Unit)` au premier
+affichage, collecte l'état et le passe à `RadioListContent`, qui affiche les radios : il est sans état et reçoit des
+callbacks (`onRadioClick`, `onRetryClick`) que `RadioListScreen` traduit en intents (`PlayRadio(radio, artwork)`, `LoadRadios`).
+Le `@Preview` utilise `RadioListContent` directement : il n'a pas besoin de Koin, ce qui permet aux screenshot tests de tourner.
 En cas d'échec de l'appel, `RadioListUiState.hasError` passe à vrai : si aucune radio n'est affichée, un message
-d'erreur centré et un bouton « Réessayer » (`DSButton`, qui rappelle `loadRadios()`) remplacent la liste ; si une liste
+d'erreur centré et un bouton « Réessayer » (`DSButton`, qui envoie de nouveau `LoadRadios`) remplacent la liste ; si une liste
 est déjà chargée, elle reste affichée. L'erreur est effacée au chargement suivant.
 
 ### Navigation : Navigation 3
@@ -280,7 +295,7 @@ de boutons, puis le trait d'avancement. La barre réduite n'a pas de visuel. L'i
 large de la notification Android (`MediaMetadata.artworkData`), écran verrouillé, Android Auto, et « À l'écoute » iOS (`MPMediaItemPropertyArtwork` dans le
 `nowPlayingInfo` de l'item). Un vector drawable ne peut pas y être dessiné : la pochette est `album_artwork.png` (`feature:radiolive:presentation`,
 ressource `files/`), un PNG 512 × 512 tiré de `ic_album` (icône blanche sur le vert de la marque). `RadioListScreen` le lit une fois (`readRadioLiveArtwork`) et
-le donne à `RadioListViewModel.onRadioClick(radio, artwork)`, qui le transmet par `PlayRadioUseCase` et `RadioPlayer.play(radio, programSource, artwork)` jusqu'au
+le donne au ViewModel par l'intent `RadioListIntent.PlayRadio(radio, artwork)`, qui le transmet par `PlayRadioUseCase` et `RadioPlayer.play(radio, programSource, artwork)` jusqu'au
 moteur (le ViewModel ne lit aucune ressource). Côté Android, la notification de lecture est celle de Media3 par défaut : la pochette en est l'icône large, et, depuis Android 13, le
 système en teinte le lecteur d'après la pochette (verte, donc le lecteur l'est aussi) ; il n'y a pas de couleur de notification forcée, Media3 n'en offre pas
 l'option. **Limites** : iOS n'a pas de couleur configurable ; les radios vues depuis Android Auto reçoivent leur pochette de `RadioLiveMediaLibraryProvider` (voir ci-dessous).
@@ -297,7 +312,7 @@ de lecture. `PlaybackRepository.playback` (domaine : `RadioPlayback(radioId, isP
 `AudioPlayer.state` ; `ObserveRadioPlaybackUseCase` (qui ne dépend que de ce repository) l'expose à `RadioListViewModel`, qui alimente `RadioListUiState.playingRadioId` et `isPlaying`. La liste suit donc le
 lecteur quelle que soit l'origine de la commande (carte, barre de lecture, notification, Android Auto).
 
-Pour la feature radiolive : `RadioListViewModel.onRadioClick` appelle `PlayRadioUseCase(radio, ProgramSource { getCurrentProgramUseCase(radio.id) })`
+Pour la feature radiolive : le traitement de l'intent `PlayRadio` dans `RadioListViewModel` appelle `PlayRadioUseCase(radio, ProgramSource { getCurrentProgramUseCase(radio.id) })`
 (le use case est appelé depuis le ViewModel) ; `RadioPlayer.play(radio, programSource)` (domaine, avec son propre `ProgramSource`) transmet la
 source à `RadioPlayerImpl`, qui la convertit en `ProgramSource` de `core:player` dans le `PlayableMedia`. Une autre feature fait pareil :
 son ViewModel donne une source à son use case de lecture, sans rien changer à la barre. Côté Android, l'état est reconstruit depuis le
@@ -305,7 +320,7 @@ son ViewModel donne une source à son use case de lecture, sans rien changer à 
 tant que c'est le même. **Limite** : un média lancé sans passer par l'app (Android Auto) n'a pas de source, la barre garde alors la description.
 
 Chaque feature garde son propre port et l'adapte au moteur. La feature radiolive déclare `RadioPlayer` dans son domaine
-(utilisé par `PlayRadioUseCase` et `RadioListViewModel.onRadioClick`) ; `feature:radiolive:data` l'implémente avec
+(utilisé par `PlayRadioUseCase`, lui-même appelé par `RadioListViewModel` pour l'intent `PlayRadio`) ; `feature:radiolive:data` l'implémente avec
 `RadioPlayerImpl`, qui convertit une `Radio` en `PlayableMedia`. Une future feature (podcasts…) fera de même : sa
 lecture remplacera automatiquement la radio. `AppDataModule` inclut `CorePlayerModule`.
 

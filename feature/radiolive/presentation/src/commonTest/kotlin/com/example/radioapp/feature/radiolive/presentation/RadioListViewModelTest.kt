@@ -109,7 +109,7 @@ internal class RadioListViewModelTest {
         val radios = listOf(radio("A"), radio("B"))
         val viewModel = viewModel(Result.success(radios))
 
-        viewModel.loadRadios()
+        viewModel.onHandleIntent(RadioListIntent.LoadRadios)
         advanceUntilIdle()
 
         assertEquals(radios.toImmutableList(), viewModel.uiState.value.radios)
@@ -119,7 +119,7 @@ internal class RadioListViewModelTest {
     fun `loadRadios keeps the list empty when the use case fails`() = runTest(dispatcher) {
         val viewModel = viewModel(Result.failure(IllegalStateException("boom")))
 
-        viewModel.loadRadios()
+        viewModel.onHandleIntent(RadioListIntent.LoadRadios)
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.radios.isEmpty())
@@ -130,7 +130,7 @@ internal class RadioListViewModelTest {
         val player = FakePlayer()
         val radio = radio("A")
 
-        viewModel(player = player).onRadioClick(radio)
+        viewModel(player = player).onHandleIntent(RadioListIntent.PlayRadio(radio))
 
         assertEquals(listOf(radio), player.played)
     }
@@ -155,7 +155,7 @@ internal class RadioListViewModelTest {
             ObserveRadioPlaybackUseCase(FakePlaybackRepository()),
         )
 
-        viewModel.loadRadios()
+        viewModel.onHandleIntent(RadioListIntent.LoadRadios)
         runCurrent()
         assertTrue(viewModel.uiState.value.isLoading)
 
@@ -169,7 +169,7 @@ internal class RadioListViewModelTest {
     fun `stops loading after a failure`() = runTest(dispatcher) {
         val viewModel = viewModel(Result.failure(IllegalStateException("boom")))
 
-        viewModel.loadRadios()
+        viewModel.onHandleIntent(RadioListIntent.LoadRadios)
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.isLoading)
@@ -184,7 +184,7 @@ internal class RadioListViewModelTest {
     fun `has no error after a success`() = runTest(dispatcher) {
         val viewModel = viewModel(Result.success(listOf(radio("A"))))
 
-        viewModel.loadRadios()
+        viewModel.onHandleIntent(RadioListIntent.LoadRadios)
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.hasError)
@@ -194,7 +194,7 @@ internal class RadioListViewModelTest {
     fun `reports an error after a failure`() = runTest(dispatcher) {
         val viewModel = viewModel(Result.failure(IllegalStateException("boom")))
 
-        viewModel.loadRadios()
+        viewModel.onHandleIntent(RadioListIntent.LoadRadios)
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.hasError)
@@ -218,12 +218,12 @@ internal class RadioListViewModelTest {
             GetCurrentProgramUseCase(FakeProgramRepository()),
             ObserveRadioPlaybackUseCase(FakePlaybackRepository()),
         )
-        viewModel.loadRadios()
+        viewModel.onHandleIntent(RadioListIntent.LoadRadios)
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.hasError)
 
         response = Result.success(listOf(radio("A")))
-        viewModel.loadRadios()
+        viewModel.onHandleIntent(RadioListIntent.LoadRadios)
         runCurrent()
         assertFalse(viewModel.uiState.value.hasError)
         assertTrue(viewModel.uiState.value.isLoading)
@@ -248,11 +248,11 @@ internal class RadioListViewModelTest {
             GetCurrentProgramUseCase(FakeProgramRepository()),
             ObserveRadioPlaybackUseCase(FakePlaybackRepository()),
         )
-        viewModel.loadRadios()
+        viewModel.onHandleIntent(RadioListIntent.LoadRadios)
         advanceUntilIdle()
 
         response = Result.failure(IllegalStateException("boom"))
-        viewModel.loadRadios()
+        viewModel.onHandleIntent(RadioListIntent.LoadRadios)
         advanceUntilIdle()
 
         assertEquals(1, viewModel.uiState.value.radios.size)
@@ -263,7 +263,7 @@ internal class RadioListViewModelTest {
         val player = FakePlayer()
         val programs = FakeProgramRepository(Result.success(RadioProgram("La Grande Table", endsInMillis = 120_000)))
 
-        viewModel(player = player, programs = programs).onRadioClick(radio("FRANCEINTER"))
+        viewModel(player = player, programs = programs).onHandleIntent(RadioListIntent.PlayRadio(radio("FRANCEINTER")))
 
         val source = player.sources.single()
         assertEquals(RadioProgram("La Grande Table", endsInMillis = 120_000), source?.current()?.getOrThrow())
@@ -275,7 +275,7 @@ internal class RadioListViewModelTest {
         val player = FakePlayer()
         val programs = FakeProgramRepository()
 
-        viewModel(player = player, programs = programs).onRadioClick(radio("FIP"))
+        viewModel(player = player, programs = programs).onHandleIntent(RadioListIntent.PlayRadio(radio("FIP")))
 
         assertTrue(programs.requested.isEmpty())
     }
@@ -285,7 +285,7 @@ internal class RadioListViewModelTest {
         val player = FakePlayer()
         val failure = IllegalStateException("offline")
 
-        viewModel(player = player, programs = FakeProgramRepository(Result.failure(failure))).onRadioClick(radio("FIP"))
+        viewModel(player = player, programs = FakeProgramRepository(Result.failure(failure))).onHandleIntent(RadioListIntent.PlayRadio(radio("FIP")))
 
         assertEquals(failure, player.sources.single()?.current()?.exceptionOrNull())
     }
@@ -340,7 +340,7 @@ internal class RadioListViewModelTest {
         playback.state.value = RadioPlayback("FIP", isPlaying = true)
         advanceUntilIdle()
 
-        viewModel.loadRadios()
+        viewModel.onHandleIntent(RadioListIntent.LoadRadios)
         advanceUntilIdle()
 
         assertEquals("FIP", viewModel.uiState.value.playingRadioId)
@@ -352,7 +352,7 @@ internal class RadioListViewModelTest {
         val player = FakePlayer()
         val artwork = byteArrayOf(1, 2, 3)
 
-        viewModel(player = player).onRadioClick(radio("FRANCEINTER"), artwork)
+        viewModel(player = player).onHandleIntent(RadioListIntent.PlayRadio(radio("FRANCEINTER"), artwork))
 
         assertSame(artwork, player.artworks.single())
     }
@@ -361,7 +361,7 @@ internal class RadioListViewModelTest {
     fun `onRadioClick plays without artwork when there is none yet`() = runTest(dispatcher) {
         val player = FakePlayer()
 
-        viewModel(player = player).onRadioClick(radio("FRANCEINTER"))
+        viewModel(player = player).onHandleIntent(RadioListIntent.PlayRadio(radio("FRANCEINTER")))
 
         assertNull(player.artworks.single())
         assertEquals(1, player.played.size)

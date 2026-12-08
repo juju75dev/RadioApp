@@ -20,7 +20,6 @@ import platform.AVFoundation.pause
 import platform.AVFoundation.play
 import platform.AVFoundation.rate
 import platform.AVFoundation.replaceCurrentItemWithPlayerItem
-import platform.AVFoundation.status
 import platform.AVFoundation.timeControlStatus
 import platform.CoreMedia.CMTimeMakeWithSeconds
 import platform.Foundation.NSData
@@ -28,16 +27,15 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSTimer
 import platform.Foundation.NSURL
 import platform.Foundation.dataWithBytes
-import platform.Foundation.timeIntervalSinceReferenceDate
 import platform.MediaPlayer.MPMediaItemArtwork
 import platform.MediaPlayer.MPMediaItemPropertyArtist
 import platform.MediaPlayer.MPMediaItemPropertyArtwork
 import platform.MediaPlayer.MPMediaItemPropertyTitle
 import platform.MediaPlayer.MPNowPlayingInfoPropertyIsLiveStream
 import platform.MediaPlayer.MPNowPlayingSession
-import platform.MediaPlayer.nowPlayingInfo
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusCommandFailed
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
+import platform.MediaPlayer.nowPlayingInfo
 import platform.UIKit.UIImage
 import platform.darwin.dispatch_get_main_queue
 

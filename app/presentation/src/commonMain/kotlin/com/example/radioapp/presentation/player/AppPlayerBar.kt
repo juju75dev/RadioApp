@@ -63,9 +63,9 @@ fun AppPlayerBar(
                 isPlaying = state.isPlaying,
                 isLoading = state.isLoading,
                 isExpanded = state.isExpanded,
-                onClick = viewModel::onBarClick,
-                onPlayPauseClick = viewModel::onPlayPauseClick,
-                onCloseClick = viewModel::onCloseClick,
+                onClick = { viewModel.onHandleIntent(PlayerBarIntent.ToggleExpanded) },
+                onPlayPauseClick = { viewModel.onHandleIntent(PlayerBarIntent.TogglePlayPause) },
+                onCloseClick = { viewModel.onHandleIntent(PlayerBarIntent.Close) },
             )
         }
     }

@@ -48,16 +48,22 @@ internal class RadioListViewModel(
         }
     }
 
+    fun onHandleIntent(intent: RadioListIntent) {
+        when (intent) {
+            RadioListIntent.LoadRadios -> loadRadios()
+            is RadioListIntent.PlayRadio -> playRadio(intent.radio, intent.artwork)
+        }
+    }
+
     /**
      * Lance la lecture de la radio touchée, avec de quoi connaître son programme en cours : la barre de lecture (globale, qui ne
-     * connaît pas cette feature) l'appelle pour l'afficher. [artwork] : la pochette que le système affiche avec la radio (notification,
-     * écran verrouillé) ; l'écran la lit dans ses ressources, le ViewModel ne fait que la transmettre.
+     * connaît pas cette feature) l'appelle pour l'afficher.
      */
-    fun onRadioClick(radio: Radio, artwork: ByteArray? = null) {
+    private fun playRadio(radio: Radio, artwork: ByteArray?) {
         playRadioUseCase(radio, ProgramSource { getCurrentProgramUseCase(radio.id) }, artwork)
     }
 
-    fun loadRadios() {
+    private fun loadRadios() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, hasError = false) }
             getRadiosUseCase()

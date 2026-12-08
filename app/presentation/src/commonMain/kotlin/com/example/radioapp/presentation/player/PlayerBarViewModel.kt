@@ -81,13 +81,17 @@ class PlayerBarViewModel(
         }
     }
 
-    fun onPlayPauseClick() {
-        if (audioPlayer.state.value.isPlaying) audioPlayer.pause() else audioPlayer.resume()
+    fun onHandleIntent(intent: PlayerBarIntent) {
+        when (intent) {
+            PlayerBarIntent.TogglePlayPause -> togglePlayPause()
+            PlayerBarIntent.ToggleExpanded -> isExpanded.update { !it }
+            PlayerBarIntent.Close -> audioPlayer.stop()
+        }
     }
 
-    fun onBarClick() = isExpanded.update { !it }
-
-    fun onCloseClick() = audioPlayer.stop()
+    private fun togglePlayPause() {
+        if (audioPlayer.state.value.isPlaying) audioPlayer.pause() else audioPlayer.resume()
+    }
 
     private fun programUpdates(media: PlayableMedia): Flow<MediaProgram?> = flow {
         emit(null)

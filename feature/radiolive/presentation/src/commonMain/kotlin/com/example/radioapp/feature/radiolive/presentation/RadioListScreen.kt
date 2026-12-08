@@ -51,15 +51,15 @@ internal fun RadioListScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
-        viewModel.loadRadios()
+        viewModel.onHandleIntent(RadioListIntent.LoadRadios)
     }
 
     val artwork by produceState<ByteArray?>(initialValue = null) { value = readRadioLiveArtwork() }
 
     RadioListContent(
         uiState = uiState,
-        onRadioClick = { radio -> viewModel.onRadioClick(radio, artwork) },
-        onRetryClick = viewModel::loadRadios,
+        onRadioClick = { radio -> viewModel.onHandleIntent(RadioListIntent.PlayRadio(radio, artwork)) },
+        onRetryClick = { viewModel.onHandleIntent(RadioListIntent.LoadRadios) },
         modifier = modifier,
         isLargeScreen = rememberIsLargeScreen(),
     )

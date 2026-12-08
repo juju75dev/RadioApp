@@ -98,7 +98,7 @@ class PlayerBarViewModelTest {
     fun `click pauses when playing`() = runTest(dispatcher) {
         val player = FakeAudioPlayer().apply { play(franceInter) }
 
-        PlayerBarViewModel(player, notInCar()).onPlayPauseClick()
+        PlayerBarViewModel(player, notInCar()).onHandleIntent(PlayerBarIntent.TogglePlayPause)
 
         assertEquals(1, player.pauseCount)
         assertEquals(0, player.resumeCount)
@@ -108,7 +108,7 @@ class PlayerBarViewModelTest {
     fun `click resumes when paused`() = runTest(dispatcher) {
         val player = FakeAudioPlayer().apply { emit(PlaybackState(franceInter, isPlaying = false)) }
 
-        PlayerBarViewModel(player, notInCar()).onPlayPauseClick()
+        PlayerBarViewModel(player, notInCar()).onHandleIntent(PlayerBarIntent.TogglePlayPause)
 
         assertEquals(0, player.pauseCount)
         assertEquals(1, player.resumeCount)
@@ -120,7 +120,7 @@ class PlayerBarViewModelTest {
         val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
 
-        viewModel.onCloseClick()
+        viewModel.onHandleIntent(PlayerBarIntent.Close)
 
         assertEquals(1, player.stopCount)
         assertNull(viewModel.uiState.value)
@@ -151,10 +151,10 @@ class PlayerBarViewModelTest {
         val job = launch { viewModel.uiState.collect {} }
         assertEquals(false, viewModel.uiState.value?.isExpanded)
 
-        viewModel.onBarClick()
+        viewModel.onHandleIntent(PlayerBarIntent.ToggleExpanded)
         assertEquals(true, viewModel.uiState.value?.isExpanded)
 
-        viewModel.onBarClick()
+        viewModel.onHandleIntent(PlayerBarIntent.ToggleExpanded)
         assertEquals(false, viewModel.uiState.value?.isExpanded)
         job.cancel()
     }
@@ -164,7 +164,7 @@ class PlayerBarViewModelTest {
         val player = FakeAudioPlayer().apply { play(franceInter) }
         val viewModel = PlayerBarViewModel(player, notInCar())
         val job = launch { viewModel.uiState.collect {} }
-        viewModel.onBarClick()
+        viewModel.onHandleIntent(PlayerBarIntent.ToggleExpanded)
 
         player.stop()
         assertNull(viewModel.uiState.value)
